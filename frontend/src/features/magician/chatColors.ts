@@ -12,6 +12,16 @@ export const colorMappings: ColorMapping[] = [
     fullLine: true,
     checkPlayerName: true
   },
+  {
+    pattern: /Message from\s+[^:]+:/i,
+    color: 'rgb(251, 247, 36)',
+    fullLine: true
+  },
+  {
+    pattern: /Message sent to\s+[^:]+:/i,
+    color: 'rgb(237, 168, 65)',
+    fullLine: true
+  },
   { pattern: /says:|shouts:/i, color: 'rgb(241, 241, 241)' },
   { pattern: /\(Car\)/i, color: 'rgb(251, 247, 36)' },
   { pattern: /^\*/, color: 'rgb(194, 163, 218)' },
