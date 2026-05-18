@@ -124,22 +124,27 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
       return colors.fill(fullLinePattern.color);
     }
 
-    const splitPattern = colorMappings.find((mapping) =>
+    const splitPatternMappings = colorMappings.filter((mapping) =>
       mapping.splitPattern && mapping.pattern.test(text)
     );
 
-    if (splitPattern?.splitPattern && splitPattern.markerColor) {
-      colors.fill(splitPattern.color);
-      const flags = splitPattern.splitPattern.flags.includes('g')
-        ? splitPattern.splitPattern.flags
-        : `${splitPattern.splitPattern.flags}g`;
-      const regex = new RegExp(splitPattern.splitPattern.source, flags);
+    if (splitPatternMappings.length > 0) {
+      colors.fill(splitPatternMappings[0].color);
 
-      for (const match of text.matchAll(regex)) {
-        const matchText = match[0];
-        const matchIndex = match.index ?? 0;
-        for (let index = matchIndex; index < matchIndex + matchText.length; index++) {
-          colors[index] = splitPattern.markerColor;
+      for (const mapping of splitPatternMappings) {
+        if (!mapping.splitPattern || !mapping.markerColor) continue;
+
+        const flags = mapping.splitPattern.flags.includes('g')
+          ? mapping.splitPattern.flags
+          : `${mapping.splitPattern.flags}g`;
+        const regex = new RegExp(mapping.splitPattern.source, flags);
+
+        for (const match of text.matchAll(regex)) {
+          const matchText = match[0];
+          const matchIndex = match.index ?? 0;
+          for (let index = matchIndex; index < matchIndex + matchText.length; index++) {
+            colors[index] = mapping.markerColor;
+          }
         }
       }
 

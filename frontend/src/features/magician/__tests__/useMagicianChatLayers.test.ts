@@ -143,6 +143,21 @@ describe('useMagicianChatLayers', () => {
     expect(html).not.toContain('<secret>');
   });
 
+  it('renders coin flip lines with purple base, yellow coin values, and white coin markers', () => {
+    const overlay = createOverlay({
+      rawText: '* Raymond Toh flips a coin and lands it on Tails ((COIN))',
+      parsedLines: [{ id: 0, text: '* Raymond Toh flips a coin and lands it on Tails ((COIN))' }]
+    });
+    const { layers } = createHarness([overlay]);
+
+    const html = layers.buildStyledLineHtml(overlay, 0, overlay.parsedLines[0].text);
+
+    expect(html).toContain('color: rgb(194, 163, 218)');
+    expect(html).toContain('color: rgb(251, 247, 36)');
+    expect(html).toContain('((COIN))');
+    expect(html).toContain('color: rgb(255, 255, 255)');
+  });
+
   it('summarizes censored regions using displayed text instead of raw timestamp text', () => {
     const overlay = createOverlay({
       rawText: '[07:30:11] Avery Stone says: secret plan',

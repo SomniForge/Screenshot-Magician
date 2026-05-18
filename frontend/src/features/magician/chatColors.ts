@@ -24,6 +24,18 @@ export const colorMappings: ColorMapping[] = [
   },
   { pattern: /says:|shouts:/i, color: 'rgb(241, 241, 241)' },
   { pattern: /\(Car\)/i, color: 'rgb(251, 247, 36)' },
+  {
+    pattern: /^\*[^\n]* flips a coin and lands it on (?:Tails|Heads) \(\(COIN\)\)/i,
+    color: 'rgb(194, 163, 218)',
+    splitPattern: /(Tails|Heads)/i,
+    markerColor: 'rgb(251, 247, 36)'
+  },
+  {
+    pattern: /^\*[^\n]* flips a coin and lands it on (?:Tails|Heads) \(\(COIN\)\)/i,
+    color: 'rgb(194, 163, 218)',
+    splitPattern: /(\(\(COIN\)\))/,
+    markerColor: 'rgb(255, 255, 255)'
+  },
   { pattern: /^\*/, color: 'rgb(194, 163, 218)' },
   { pattern: /\bwhispers\b/i, color: 'rgb(237, 168, 65)' },
   { pattern: /\bYou paid\b|\bpaid you\b|\byou gave\b|\bgave you\b|\bYou received\b/i, color: 'rgb(86, 214, 75)' },
