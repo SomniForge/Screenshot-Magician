@@ -7,25 +7,25 @@ defineOptions({
 });
 
 const showChangelogDialog = ref(false);
-const version = 'v2.0.34-beta';
+const version = 'v2.0.35-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 
 const changelog = [
     {
-        version: 'v2.0.34-beta',
+        version: 'v2.0.35-beta',
         date: 'MAY-18-2026',
         changes: [
             {
                 type: 'improved',
                 items: [
-                    'Expanded chat message parsing so phone messages like `Message from ...` and `Message sent to ...` now color correctly as cellphone/yellow and sent/orange messages',
+                    'Added support for more uncommon gameplay chat formatting, including RP action lines like `* Raymond Toh flips a coin ... ((COIN))`, tray info lines like `[INFO] You\'ve begun hotwiring this vehicle.`, and success messages such as `Hotwire successful!`',
                 ]
             }
         ]
     },
     {
-        version: 'v2.0.33-beta',
+        version: 'v2.0.34-beta',
         date: 'APR-25-2026',
         changes: [
             {
