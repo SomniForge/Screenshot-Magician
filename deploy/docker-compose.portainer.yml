@@ -19,8 +19,10 @@ services:
       dockerfile: Dockerfile
     image: ssmag-backend:latest
     restart: unless-stopped
-    env_file:
-      - ../backend/.env
+    environment:
+      - PORT=3000
+      - CORS_ORIGIN=https://ssmag.xyz
+      - TESTIMONIAL_MODERATION_TOKEN=${TESTIMONIAL_MODERATION_TOKEN}
     volumes:
       - screenshot_magician_stats_data:/app/data
     healthcheck:
