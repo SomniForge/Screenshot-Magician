@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  frontend:
+    container_name: ssmag_frontend
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    image: ssmag-frontend:latest
+    restart: unless-stopped
+    networks:
+      - nginx-proxy
+      - internal
+
+  backend:
+    container_name: screenshot-magician-stats
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ssmag-backend:latest
+    restart: unless-stopped
+    env_file:
+      - ../backend/.env
+    volumes:
+      - screenshot_magician_stats_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - nginx-proxy
+      - internal
+
+volumes:
+  screenshot_magician_stats_data:
+
+networks:
+  nginx-proxy:
+    external: true
+  internal:
+    driver: bridge
