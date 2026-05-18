@@ -6,7 +6,6 @@ services:
     build:
       context: ../frontend
       dockerfile: Dockerfile
-    image: ssmag-frontend:latest
     restart: unless-stopped
     networks:
       - nginx-proxy
@@ -17,7 +16,6 @@ services:
     build:
       context: ../backend
       dockerfile: Dockerfile
-    image: ssmag-backend:latest
     restart: unless-stopped
     environment:
       - PORT=3000
