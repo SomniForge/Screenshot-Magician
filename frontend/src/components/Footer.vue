@@ -7,11 +7,23 @@ defineOptions({
 });
 
 const showChangelogDialog = ref(false);
-const version = 'v2.0.33-beta';
+const version = 'v2.0.34-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 
 const changelog = [
+    {
+        version: 'v2.0.34-beta',
+        date: 'MAY-18-2026',
+        changes: [
+            {
+                type: 'improved',
+                items: [
+                    'Expanded chat message parsing so phone messages like `Message from ...` and `Message sent to ...` now color correctly as cellphone/yellow and sent/orange messages',
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.0.33-beta',
         date: 'APR-25-2026',
