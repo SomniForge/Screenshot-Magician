@@ -35,7 +35,8 @@ export const colorMappings: ColorMapping[] = [
     splitPattern: /(\[!])/,
     markerColor: 'rgb(255, 0, 195)'
   },
-  { pattern: /\[INFO]:/, color: 'rgb(255, 255, 255)', splitPattern: /(\[INFO]:)/, markerColor: 'rgb(27, 124, 222)' },
+  { pattern: /\[INFO\](?::)?/, color: 'rgb(255, 255, 255)', splitPattern: /(\[INFO\](?::)?)/, markerColor: 'rgb(27, 124, 222)' },
+  { pattern: /Hotwire successful/i, color: 'rgb(86, 214, 75)', fullLine: true },
   { pattern: /\[ALERT]/, color: 'rgb(255, 255, 255)', splitPattern: /(\[ALERT])/, markerColor: 'rgb(27, 124, 222)' },
   { pattern: /\[GYM]/, color: 'rgb(255, 255, 255)', splitPattern: /(\[GYM])/, markerColor: 'rgb(22, 106, 189)' },
   { pattern: /\[advertisement]/i, color: 'rgb(127, 239, 43)' },
@@ -73,7 +74,7 @@ export const defaultSwatchUsageMap = new Map<string, string[]>([
   ['rgb(241, 241, 241)', ['Normal speech and shouting']],
   ['rgb(194, 163, 218)', ['Roleplay action lines']],
   ['rgb(237, 168, 65)', ['Whispers']],
-  ['rgb(86, 214, 75)', ['Money received / paid', 'Payment and phone markers']],
+  ['rgb(86, 214, 75)', ['Money received / paid', 'Payment and phone markers', 'Success messages']],
   ['rgb(150, 149, 149)', ['Low or lower chat']],
   ['rgb(255, 0, 195)', ['[!] markers']],
   ['rgb(27, 124, 222)', ['[INFO] and [ALERT] markers']],

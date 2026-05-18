@@ -16,7 +16,16 @@ const detectFullLineColor = (rawLine: string, characterName?: string) => {
   const fullLinePattern = colorMappings.find((mapping) => mapping.fullLine && !mapping.checkPlayerName && mapping.pattern.test(text));
   if (fullLinePattern) return fullLinePattern.color;
 
-  // fallback
+  const splitPattern = colorMappings.find((mapping) => mapping.splitPattern && mapping.pattern.test(text));
+  if (splitPattern?.splitPattern && splitPattern.markerColor) {
+    return splitPattern.color;
+  }
+
+  const genericPattern = colorMappings.find((mapping) => mapping.pattern.test(text));
+  if (genericPattern) {
+    return genericPattern.color;
+  }
+
   return 'rgb(255, 255, 255)';
 };
 
@@ -33,5 +42,21 @@ describe('Message color detection', () => {
     expect(colors[0]).toBe('rgb(251, 247, 36)');
     expect(colors[1]).toBe('rgb(237, 168, 65)');
     expect(colors[2]).toBe('rgb(251, 247, 36)');
+  });
+
+  it('colors action and info lines with the expected parser styles', () => {
+    const lines = [
+      '[03:07:36] * Raymond Toh flips a coin and lands it on Tails ((COIN))',
+      '[03:07:48] * Raymond Toh flips a coin and lands it on Heads ((COIN))',
+      '[03:08:18] [INFO] You\'ve begun hotwiring this vehicle.',
+      '[03:09:06] Hotwire successful!'
+    ];
+
+    const colors = lines.map((l) => detectFullLineColor(l));
+
+    expect(colors[0]).toBe('rgb(194, 163, 218)');
+    expect(colors[1]).toBe('rgb(194, 163, 218)');
+    expect(colors[2]).toBe('rgb(255, 255, 255)');
+    expect(colors[3]).toBe('rgb(86, 214, 75)');
   });
 });
