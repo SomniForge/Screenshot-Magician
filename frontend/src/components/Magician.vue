@@ -5,6 +5,7 @@ import { ref, computed, reactive, shallowRef, onMounted, onUnmounted, watch, nex
 import { type ComponentPublicInstance, type CSSProperties } from 'vue';
 import { useDisplay, useTheme } from 'vuetify';
 import Cookies from 'js-cookie';
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import ChatEditorPanel from '@/components/ChatEditorPanel.vue';
 import GuidedTutorialPanel from '@/components/GuidedTutorialPanel.vue';
 import KeyboardShortcutsDialog from '@/components/KeyboardShortcutsDialog.vue';
@@ -68,7 +69,9 @@ defineOptions({
 const chatlogText = ref('');
 const unsavedNavigationStore = useUnsavedNavigationStore();
 const droppedImageSrc = ref<string | null>(null); // To store the image data URL
+const droppedMediaType = ref<'image' | 'video'>('image');
 const imageElementRef = ref<HTMLImageElement | null>(null);
+const videoElementRef = ref<HTMLVideoElement | null>(null);
 const imageOverlayInputRef = ref<HTMLInputElement | null>(null);
 const isDraggingOverDropZone = ref(false); // Renamed from isDragging for clarity
 const dropZoneWidth = ref<number | null>(800); // Default width
@@ -85,6 +88,21 @@ const utilityPanelScrollRef = ref<HTMLElement | null>(null);
 const utilityPanelWidth = ref(352);
 const chatPanelFlexBasis = ref('25%'); // Default width as string with %
 const mainContentFlexBasis = ref('75%'); // Default width for main content
+const videoDuration = ref(0);
+const videoTrimStart = ref(0);
+const videoTrimEnd = ref(0);
+const videoTimelineViewStart = ref(0);
+const videoTimelineViewEnd = ref(0);
+const videoCurrentTime = ref(0);
+const videoExportFps = ref(24);
+const videoExportQuality = ref(160);
+const videoTrimPreviewEdge = ref<'start' | 'end'>('start');
+const isVideoSelectionPlaying = ref(false);
+const videoMinimapPreviewSrc = ref<string | null>(null);
+const videoControlsCollapsed = ref(false);
+const videoControlsPlacement = ref<'top' | 'bottom'>('bottom');
+const isGifExporting = ref(false);
+const gifExportProgress = ref(0);
 
 const chatOverlays = ref<ChatOverlay[]>([]);
 const activeChatOverlayId = ref<string | null>(null);
@@ -174,6 +192,7 @@ let editorStatePersistTimer: ReturnType<typeof setTimeout> | null = null;
 let applyHistoryStateTimer: ReturnType<typeof setTimeout> | null = null;
 let dropzoneScaleAnimationFrame: number | null = null;
 let windowResizeHandler: (() => void) | null = null;
+let baseVideoObjectUrl: string | null = null;
 
 // --- Image Manipulation State ---
 const isImageDraggingEnabled = ref(false);
@@ -424,8 +443,12 @@ const imageStyle = computed(() => {
 const imageFitDimensions = computed(() => {
   const zoneWidth = dropZoneWidth.value || 800;
   const zoneHeight = dropZoneHeight.value || 600;
-  const naturalWidth = imageElementRef.value?.naturalWidth || zoneWidth;
-  const naturalHeight = imageElementRef.value?.naturalHeight || zoneHeight;
+  const naturalWidth = droppedMediaType.value === 'video'
+    ? videoElementRef.value?.videoWidth || zoneWidth
+    : imageElementRef.value?.naturalWidth || zoneWidth;
+  const naturalHeight = droppedMediaType.value === 'video'
+    ? videoElementRef.value?.videoHeight || zoneHeight
+    : imageElementRef.value?.naturalHeight || zoneHeight;
 
   if (naturalWidth <= 0 || naturalHeight <= 0) {
     return {
@@ -465,6 +488,12 @@ const minimapSize = computed(() => {
     height: height * scale
   };
 });
+
+const minimapPreviewSrc = computed(() =>
+  droppedMediaType.value === 'video'
+    ? videoMinimapPreviewSrc.value
+    : droppedImageSrc.value
+);
 
 const getLiveBaseImageTransform = () => (
   activeImageDragTarget.value === 'base' && isPanning.value
@@ -1261,7 +1290,7 @@ const hasSceneImageEffects = computed(() =>
   activeImageEffectLayers.value.some(({ preset }) => preset.kind === 'scene')
 );
 
-const buildAffectedSceneCanvas = async () => {
+const buildAffectedSceneCanvas = async (sourceOverride?: CanvasImageSource, sourceWidthOverride?: number, sourceHeightOverride?: number) => {
   if (!droppedImageSrc.value) return null;
 
   const width = dropZoneWidth.value || 800;
@@ -1277,9 +1306,17 @@ const buildAffectedSceneCanvas = async () => {
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, width, height);
 
-  const baseImage = await loadOverlaySourceImage(droppedImageSrc.value);
+  const videoElement = videoElementRef.value;
+  const baseSource = sourceOverride
+    ?? (droppedMediaType.value === 'video' && videoElement ? videoElement : await loadOverlaySourceImage(droppedImageSrc.value));
+  const sourceWidth = sourceWidthOverride
+    ?? (baseSource instanceof HTMLVideoElement ? baseSource.videoWidth : baseSource instanceof HTMLImageElement ? baseSource.naturalWidth : width);
+  const sourceHeight = sourceHeightOverride
+    ?? (baseSource instanceof HTMLVideoElement ? baseSource.videoHeight : baseSource instanceof HTMLImageElement ? baseSource.naturalHeight : height);
+  if (sourceWidth <= 0 || sourceHeight <= 0) return canvas;
+
   const viewportRatio = width / height;
-  const imageRatio = baseImage.naturalWidth / baseImage.naturalHeight;
+  const imageRatio = sourceWidth / sourceHeight;
   let drawWidth: number;
   let drawHeight: number;
   let offsetX: number;
@@ -1302,7 +1339,7 @@ const buildAffectedSceneCanvas = async () => {
   ctx.translate(imageTransform.x, imageTransform.y);
   ctx.scale(imageTransform.scale, imageTransform.scale);
   ctx.drawImage(
-    baseImage,
+    baseSource,
     offsetX - (width / 2),
     offsetY - (height / 2),
     drawWidth,
@@ -1377,6 +1414,8 @@ const activeImageEffectPreviews = shallowRef<ImageEffectPreviewEntry[]>([]);
 const sceneImageEffectPreviewDataUrl = ref<string | null>(null);
 const isSceneImageEffectPreviewRefreshing = ref(false);
 let sceneImageEffectPreviewRefreshToken = 0;
+let videoSceneEffectPreviewAnimationFrame: number | null = null;
+let lastVideoSceneEffectPreviewRefresh = 0;
 
 const refreshImageEffectPreviews = async () => {
   const refreshToken = ++sceneImageEffectPreviewRefreshToken;
@@ -1435,6 +1474,37 @@ const refreshImageEffectPreviews = async () => {
     .filter((entry): entry is ImageEffectPreviewEntry => entry !== null);
 };
 
+const scheduleVideoSceneImageEffectPreviewRefresh = () => {
+  if (
+    typeof window === 'undefined'
+    || droppedMediaType.value !== 'video'
+    || !hasSceneImageEffects.value
+    || !droppedImageSrc.value
+  ) {
+    return;
+  }
+
+  if (videoSceneEffectPreviewAnimationFrame !== null) {
+    return;
+  }
+
+  videoSceneEffectPreviewAnimationFrame = window.requestAnimationFrame(() => {
+    videoSceneEffectPreviewAnimationFrame = null;
+    const now = window.performance.now();
+    if (now - lastVideoSceneEffectPreviewRefresh < 90) {
+      scheduleVideoSceneImageEffectPreviewRefresh();
+      return;
+    }
+
+    lastVideoSceneEffectPreviewRefresh = now;
+    void refreshImageEffectPreviews().finally(() => {
+      if (isVideoSelectionPlaying.value) {
+        scheduleVideoSceneImageEffectPreviewRefresh();
+      }
+    });
+  });
+};
+
 watch([droppedImageSrc, imageEffects, dropZoneWidth, dropZoneHeight, () => ({ ...imageTransform }), imageOverlays], () => {
   void refreshImageEffectPreviews();
 }, {
@@ -1469,7 +1539,7 @@ const shouldShowSceneImageEffectPreview = computed(() => {
     return false;
   }
 
-  if (isSceneImageEffectPreviewRefreshing.value) {
+  if (isSceneImageEffectPreviewRefreshing.value && droppedMediaType.value !== 'video') {
     return false;
   }
 
@@ -1517,6 +1587,11 @@ const createEditorSnapshot = (): EditorStateSnapshot => ({
   characterName: characterName.value,
   chatlogText: chatlogText.value,
   droppedImageSrc: droppedImageSrc.value,
+  droppedMediaType: droppedMediaType.value,
+  videoTrimStart: videoTrimStart.value,
+  videoTrimEnd: videoTrimEnd.value,
+  videoExportFps: videoExportFps.value,
+  videoExportQuality: videoExportQuality.value,
   dropZoneWidth: dropZoneWidth.value || 800,
   dropZoneHeight: dropZoneHeight.value || 600,
   imageTransform: { ...imageTransform },
@@ -1918,6 +1993,24 @@ const readFileAsDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
+const getFileExtension = (file: File) => file.name.split('.').pop()?.toLowerCase() || '';
+
+const isImageFile = (file: File) => {
+  const extension = getFileExtension(file);
+  return file.type.startsWith('image/') || ['apng', 'avif', 'bmp', 'gif', 'jpeg', 'jpg', 'png', 'svg', 'webp'].includes(extension);
+};
+
+const isVideoFile = (file: File) => {
+  const extension = getFileExtension(file);
+  return file.type.startsWith('video/') || ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'].includes(extension);
+};
+
+const revokeBaseVideoObjectUrl = () => {
+  if (!baseVideoObjectUrl) return;
+  URL.revokeObjectURL(baseVideoObjectUrl);
+  baseVideoObjectUrl = null;
+};
+
 const getExportFileName = () => {
   const projectSegment = currentProjectName.value
     .trim()
@@ -1928,6 +2021,8 @@ const getExportFileName = () => {
   const dateSegment = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   return `${projectSegment || 'screenshot-magician'}-${dateSegment}.png`;
 };
+
+const getGifExportFileName = () => getExportFileName().replace(/\.png$/i, '.gif');
 
 const appShareUrl = computed(() => {
   if (typeof window === 'undefined') {
@@ -2014,6 +2109,11 @@ const applyEditorSnapshot = (snapshot: Partial<EditorStateSnapshot>) => {
   characterName.value = snapshot.characterName || '';
   chatlogText.value = snapshot.chatlogText || '';
   droppedImageSrc.value = snapshot.droppedImageSrc || null;
+  droppedMediaType.value = snapshot.droppedMediaType === 'video' ? 'video' : 'image';
+  videoTrimStart.value = snapshot.videoTrimStart || 0;
+  videoTrimEnd.value = snapshot.videoTrimEnd || 0;
+  videoExportFps.value = snapshot.videoExportFps || 24;
+  videoExportQuality.value = snapshot.videoExportQuality || 160;
   dropZoneWidth.value = snapshot.dropZoneWidth || 800;
   dropZoneHeight.value = snapshot.dropZoneHeight || 600;
   Object.assign(imageTransform, snapshot.imageTransform || { x: 0, y: 0, scale: 1 });
@@ -2060,12 +2160,85 @@ const triggerImageOverlayInput = () => {
   }
 };
 
-const setBaseImageFromDataUrl = (src: string) => {
-  droppedImageSrc.value = src;
+const resetBaseMediaView = () => {
   imageTransform.x = 0;
   imageTransform.y = 0;
   imageTransform.scale = 1;
   selectImageOverlay(null);
+};
+
+const setBaseImageFromDataUrl = (src: string) => {
+  revokeBaseVideoObjectUrl();
+  droppedImageSrc.value = src;
+  droppedMediaType.value = 'image';
+  videoDuration.value = 0;
+  videoTrimStart.value = 0;
+  videoTrimEnd.value = 0;
+  videoTimelineViewStart.value = 0;
+  videoTimelineViewEnd.value = 0;
+  videoCurrentTime.value = 0;
+  videoTrimPreviewEdge.value = 'start';
+  isVideoSelectionPlaying.value = false;
+  videoMinimapPreviewSrc.value = null;
+  resetBaseMediaView();
+};
+
+const setBaseVideoFromDataUrl = (src: string) => {
+  revokeBaseVideoObjectUrl();
+  droppedImageSrc.value = src;
+  droppedMediaType.value = 'video';
+  videoDuration.value = 0;
+  videoTrimStart.value = 0;
+  videoTrimEnd.value = 0;
+  videoTimelineViewStart.value = 0;
+  videoTimelineViewEnd.value = 0;
+  videoCurrentTime.value = 0;
+  videoTrimPreviewEdge.value = 'start';
+  isVideoSelectionPlaying.value = false;
+  videoMinimapPreviewSrc.value = null;
+  resetBaseMediaView();
+};
+
+const setBaseVideoFromFile = (file: File) => {
+  revokeBaseVideoObjectUrl();
+  baseVideoObjectUrl = URL.createObjectURL(file);
+  droppedImageSrc.value = baseVideoObjectUrl;
+  droppedMediaType.value = 'video';
+  videoDuration.value = 0;
+  videoTrimStart.value = 0;
+  videoTrimEnd.value = 0;
+  videoTimelineViewStart.value = 0;
+  videoTimelineViewEnd.value = 0;
+  videoCurrentTime.value = 0;
+  videoTrimPreviewEdge.value = 'start';
+  isVideoSelectionPlaying.value = false;
+  videoMinimapPreviewSrc.value = null;
+  resetBaseMediaView();
+};
+
+const importBaseMediaFile = async (file: File) => {
+  if (isImageFile(file)) {
+    const src = await readFileAsDataUrl(file);
+    setBaseImageFromDataUrl(src);
+    trackEvent('import_image', {
+      file_extension: getFileExtension(file) || 'unknown',
+      mime_type: file.type || 'unknown',
+      ...getAnalyticsContext()
+    });
+    return;
+  }
+
+  if (isVideoFile(file)) {
+    setBaseVideoFromFile(file);
+    trackEvent('import_video', {
+      file_extension: getFileExtension(file) || 'unknown',
+      mime_type: file.type || 'unknown',
+      ...getAnalyticsContext()
+    });
+    return;
+  }
+
+  throw new Error('Choose an image or video file.');
 };
 
 const addImageOverlayFromFile = async (file: File, src: string) => {
@@ -2121,31 +2294,18 @@ const addImageOverlayFromFile = async (file: File, src: string) => {
   });
 };
 
-// Handle image file selection from file picker
-const handleFileSelect = (event: Event) => {
+// Handle base image/video selection from file picker
+const handleFileSelect = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   const files = target.files;
   
   if (files && files.length > 0) {
     const file = files[0];
-    
-    // Basic image type validation
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setBaseImageFromDataUrl(e.target?.result as string);
-        trackEvent('import_image', {
-          file_extension: file.name.split('.').pop()?.toLowerCase() || 'unknown',
-          mime_type: file.type || 'unknown',
-          ...getAnalyticsContext()
-        });
-      };
-      reader.onerror = () => {
-        reportError(`Unable to read "${file.name}" as an image.`, reader.error);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      showEditorNotice(`"${file.name}" is not an image file.`, 'error');
+
+    try {
+      await importBaseMediaFile(file);
+    } catch (error) {
+      reportError(`Unable to import "${file.name}".`, error);
     }
     
     // Reset the input so the same file can be selected again
@@ -2159,7 +2319,7 @@ const handleImageOverlayFileSelect = (event: Event) => {
 
   if (files && files.length > 0) {
     Array.from(files).forEach(async (file) => {
-      if (!file.type.startsWith('image/')) {
+      if (!isImageFile(file)) {
         showEditorNotice(`"${file.name}" is not an image file.`, 'error');
         return;
       }
@@ -2308,35 +2468,28 @@ const getCanvasInteractionScale = () => {
   return scale > 0 ? scale : 1;
 };
 
-const handleDrop = (event: DragEvent) => {
+const handleDrop = async (event: DragEvent) => {
   event.preventDefault();
   isDraggingOverDropZone.value = false;
 
   const files = event.dataTransfer?.files;
   if (files && files.length > 0) {
     const file = files[0];
-    // Basic image type validation
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        if (!droppedImageSrc.value) {
-          setBaseImageFromDataUrl(e.target?.result as string);
-          trackEvent('import_image', {
-            file_extension: file.name.split('.').pop()?.toLowerCase() || 'unknown',
-            mime_type: file.type || 'unknown',
-            ...getAnalyticsContext()
-          });
-          return;
-        }
+    try {
+      if (!droppedImageSrc.value || isVideoFile(file)) {
+        await importBaseMediaFile(file);
+        return;
+      }
 
-        addImageOverlayFromFile(file, e.target?.result as string);
-      };
-      reader.onerror = () => {
-        reportError(`Unable to read "${file.name}" as an image.`, reader.error);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      showEditorNotice(`"${file.name}" is not an image file.`, 'error');
+      if (isImageFile(file)) {
+        const src = await readFileAsDataUrl(file);
+        await addImageOverlayFromFile(file, src);
+        return;
+      }
+
+      showEditorNotice(`"${file.name}" is not an image or video file.`, 'error');
+    } catch (error) {
+      reportError(`Unable to import "${file.name}".`, error);
     }
   }
 };
@@ -2529,9 +2682,9 @@ const effectAwareImageOverlays = computed(() => {
   };
 });
 
-const createExportImageBlob = async () => {
+const createExportCanvas = async (sourceOverride?: CanvasImageSource, sourceWidthOverride?: number, sourceHeightOverride?: number) => {
   if (!droppedImageSrc.value) {
-    throw new Error('Add an image before exporting a screenshot.');
+    throw new Error('Add an image or video before exporting.');
   }
 
   const canvas = document.createElement('canvas');
@@ -2563,13 +2716,13 @@ const createExportImageBlob = async () => {
   };
 
   if (hasSceneImageEffects.value) {
-    const affectedSceneCanvas = await buildAffectedSceneCanvas();
+    const affectedSceneCanvas = await buildAffectedSceneCanvas(sourceOverride, sourceWidthOverride, sourceHeightOverride);
     if (affectedSceneCanvas) {
       const processedSceneCanvas = await applyImageEffectsToSceneCanvas(affectedSceneCanvas);
       ctx.drawImage(processedSceneCanvas, 0, 0, canvas.width, canvas.height);
     }
   } else {
-    const affectedSceneCanvas = await buildAffectedSceneCanvas();
+    const affectedSceneCanvas = await buildAffectedSceneCanvas(sourceOverride, sourceWidthOverride, sourceHeightOverride);
     if (affectedSceneCanvas) {
       ctx.drawImage(affectedSceneCanvas, 0, 0, canvas.width, canvas.height);
     }
@@ -2751,6 +2904,12 @@ const createExportImageBlob = async () => {
     }
   }
 
+  return canvas;
+};
+
+const createExportImageBlob = async () => {
+  const canvas = await createExportCanvas();
+
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
       if (!result) {
@@ -2761,6 +2920,385 @@ const createExportImageBlob = async () => {
       resolve(result);
     }, 'image/png');
   });
+};
+
+const clampVideoTime = (value: number) => Math.min(Math.max(value, 0), videoDuration.value || 0);
+
+const normalizedVideoTrim = computed(() => {
+  const duration = videoDuration.value || 0;
+  const start = clampVideoTime(Math.min(videoTrimStart.value, videoTrimEnd.value || duration));
+  const end = clampVideoTime(Math.max(videoTrimStart.value, videoTrimEnd.value || duration));
+
+  return {
+    start,
+    end: end > start ? end : Math.min(duration, start + 0.1),
+    duration: Math.max(0.1, end - start)
+  };
+});
+
+const videoTrimLabel = computed(() => {
+  const { start, end, duration } = normalizedVideoTrim.value;
+  return `${start.toFixed(2)}s - ${end.toFixed(2)}s (${duration.toFixed(2)}s)`;
+});
+
+const normalizedVideoTimelineView = computed(() => {
+  const duration = videoDuration.value || 0;
+  const start = clampVideoTime(Math.min(videoTimelineViewStart.value, videoTimelineViewEnd.value || duration));
+  const end = clampVideoTime(Math.max(videoTimelineViewStart.value, videoTimelineViewEnd.value || duration));
+
+  return {
+    start,
+    end: end > start ? end : duration,
+    duration: Math.max(0.1, end - start)
+  };
+});
+
+const videoTimelineViewLabel = computed(() => {
+  const { start, end, duration } = normalizedVideoTimelineView.value;
+  const fullDuration = videoDuration.value || 0;
+  const zoom = fullDuration > 0 ? Math.max(1, fullDuration / duration) : 1;
+  return `Window ${start.toFixed(2)}s - ${end.toFixed(2)}s (${zoom.toFixed(1)}x)`;
+});
+
+const isFullVideoTrim = () => {
+  const duration = videoDuration.value || 0;
+  return duration <= 0
+    || (Math.abs(normalizedVideoTrim.value.start) < 0.01 && Math.abs(normalizedVideoTrim.value.end - duration) < 0.01);
+};
+
+const isFullVideoTimelineView = () => {
+  const duration = videoDuration.value || 0;
+  return duration <= 0
+    || (Math.abs(normalizedVideoTimelineView.value.start) < 0.01 && Math.abs(normalizedVideoTimelineView.value.end - duration) < 0.01);
+};
+
+const estimatedGifFrameCount = computed(() => {
+  if (droppedMediaType.value !== 'video') return 0;
+  const fps = Math.max(1, Math.min(60, videoExportFps.value || 24));
+  return Math.max(1, Math.ceil(normalizedVideoTrim.value.duration * fps));
+});
+
+const videoControlsPlacementLabel = computed(() =>
+  videoControlsPlacement.value === 'bottom' ? 'Move controls to top' : 'Move controls to bottom'
+);
+
+const shouldFloatVideoControls = computed(() => (dropZoneWidth.value || 800) < 560);
+
+const toggleVideoControlsPlacement = () => {
+  videoControlsPlacement.value = videoControlsPlacement.value === 'bottom' ? 'top' : 'bottom';
+};
+
+const handleVideoLoadedMetadata = () => {
+  const video = videoElementRef.value;
+  if (!video) return;
+
+  videoDuration.value = Number.isFinite(video.duration) ? video.duration : 0;
+  videoTrimStart.value = clampVideoTime(videoTrimStart.value);
+  videoTrimEnd.value = videoTrimEnd.value > 0 ? clampVideoTime(videoTrimEnd.value) : videoDuration.value;
+  videoTimelineViewStart.value = 0;
+  videoTimelineViewEnd.value = videoDuration.value;
+  videoCurrentTime.value = video.currentTime || 0;
+  updateVideoMinimapPreview();
+  scheduleVideoSceneImageEffectPreviewRefresh();
+  void nextTick(() => {
+    if (!isFullVideoTrim()) {
+      focusVideoTimelineOnSelection();
+    }
+    scheduleDropzoneScaleCalculation();
+  });
+};
+
+const updateVideoMinimapPreview = () => {
+  const video = videoElementRef.value;
+  if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+
+  const canvas = document.createElement('canvas');
+  const maxWidth = 180;
+  const maxHeight = 120;
+  const scale = Math.min(maxWidth / video.videoWidth, maxHeight / video.videoHeight, 1);
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  videoMinimapPreviewSrc.value = canvas.toDataURL('image/jpeg', 0.76);
+};
+
+const pauseVideoSelectionPreview = () => {
+  const video = videoElementRef.value;
+  if (video) {
+    video.pause();
+  }
+  isVideoSelectionPlaying.value = false;
+};
+
+const handleVideoTimeUpdate = () => {
+  const video = videoElementRef.value;
+  if (!video) return;
+  videoCurrentTime.value = video.currentTime || 0;
+
+  if (isVideoSelectionPlaying.value && video.currentTime >= normalizedVideoTrim.value.end) {
+    video.currentTime = normalizedVideoTrim.value.start;
+    videoCurrentTime.value = normalizedVideoTrim.value.start;
+    scheduleVideoSceneImageEffectPreviewRefresh();
+    void video.play().catch((error) => {
+      isVideoSelectionPlaying.value = false;
+      reportError('Unable to loop the selected video range.', error);
+    });
+    return;
+  }
+
+  updateVideoMinimapPreview();
+  scheduleVideoSceneImageEffectPreviewRefresh();
+};
+
+const handleVideoLoadError = () => {
+  showEditorNotice('This video could not be loaded by the browser. Try MP4/H.264 or WebM.', 'error');
+};
+
+const handleVideoFrameReady = () => {
+  updateVideoMinimapPreview();
+  scheduleVideoSceneImageEffectPreviewRefresh();
+};
+
+const handleVideoEnded = () => {
+  const video = videoElementRef.value;
+  if (!video || !isVideoSelectionPlaying.value) return;
+
+  video.currentTime = normalizedVideoTrim.value.start;
+  videoCurrentTime.value = normalizedVideoTrim.value.start;
+  scheduleVideoSceneImageEffectPreviewRefresh();
+  void video.play().catch((error) => {
+    isVideoSelectionPlaying.value = false;
+    reportError('Unable to loop the selected video range.', error);
+  });
+};
+
+const setVideoTimelineWindow = (start: number, end: number) => {
+  const duration = videoDuration.value || 0;
+  if (duration <= 0) return;
+
+  const minimumWindow = Math.min(duration, 0.5);
+  const requestedDuration = Math.max(minimumWindow, end - start);
+  const center = (start + end) / 2;
+  const nextStart = Math.max(0, Math.min(duration - requestedDuration, center - requestedDuration / 2));
+
+  videoTimelineViewStart.value = nextStart;
+  videoTimelineViewEnd.value = Math.min(duration, nextStart + requestedDuration);
+};
+
+const showFullVideoTimeline = () => {
+  setVideoTimelineWindow(0, videoDuration.value || 0);
+};
+
+const focusVideoTimelineOnSelection = () => {
+  const duration = videoDuration.value || 0;
+  if (duration <= 0) return;
+
+  const trim = normalizedVideoTrim.value;
+  const helpfulWindowDuration = Math.min(duration, Math.max(4, trim.duration * 1.7));
+  const center = (trim.start + trim.end) / 2;
+  setVideoTimelineWindow(center - helpfulWindowDuration / 2, center + helpfulWindowDuration / 2);
+};
+
+const zoomVideoTimeline = (direction: 'in' | 'out') => {
+  const duration = videoDuration.value || 0;
+  if (duration <= 0) return;
+
+  const view = normalizedVideoTimelineView.value;
+  const factor = direction === 'in' ? 0.5 : 2;
+  const nextDuration = Math.min(duration, Math.max(0.5, view.duration * factor));
+  const center = videoCurrentTime.value >= view.start && videoCurrentTime.value <= view.end
+    ? videoCurrentTime.value
+    : (view.start + view.end) / 2;
+
+  setVideoTimelineWindow(center - nextDuration / 2, center + nextDuration / 2);
+};
+
+const nudgeVideoTimeline = (direction: -1 | 1) => {
+  const duration = videoDuration.value || 0;
+  if (duration <= 0) return;
+
+  const view = normalizedVideoTimelineView.value;
+  const shift = view.duration * 0.5 * direction;
+  setVideoTimelineWindow(view.start + shift, view.end + shift);
+};
+
+const updateVideoTrimRange = (value: unknown) => {
+  if (!Array.isArray(value)) return;
+  pauseVideoSelectionPreview();
+
+  const [start, end] = value;
+  const nextStart = Number(start);
+  const nextEnd = Number(end);
+  const startDelta = Math.abs(nextStart - videoTrimStart.value);
+  const endDelta = Math.abs(nextEnd - videoTrimEnd.value);
+
+  if (endDelta > startDelta) {
+    videoTrimPreviewEdge.value = 'end';
+  } else if (startDelta > endDelta) {
+    videoTrimPreviewEdge.value = 'start';
+  }
+
+  const previewTime = videoTrimPreviewEdge.value === 'end' ? nextEnd : nextStart;
+
+  videoTrimStart.value = nextStart;
+  videoTrimEnd.value = nextEnd;
+
+  if (!isFullVideoTrim() && isFullVideoTimelineView()) {
+    focusVideoTimelineOnSelection();
+  }
+
+  updateVideoPreviewTimeLive(previewTime);
+};
+
+const seekVideoTo = (time: number) => new Promise<void>((resolve, reject) => {
+  const video = videoElementRef.value;
+  if (!video) {
+    reject(new Error('The video preview is not ready yet.'));
+    return;
+  }
+
+  const targetTime = clampVideoTime(time);
+  const cleanup = () => {
+    video.removeEventListener('seeked', handleSeeked);
+    video.removeEventListener('error', handleError);
+  };
+  const handleSeeked = () => {
+    cleanup();
+    videoCurrentTime.value = video.currentTime || targetTime;
+    updateVideoMinimapPreview();
+    scheduleVideoSceneImageEffectPreviewRefresh();
+    resolve();
+  };
+  const handleError = () => {
+    cleanup();
+    reject(new Error('The browser could not seek this video.'));
+  };
+
+  video.pause();
+
+  if (Math.abs(video.currentTime - targetTime) < 0.01) {
+    videoCurrentTime.value = video.currentTime || targetTime;
+    scheduleVideoSceneImageEffectPreviewRefresh();
+    resolve();
+    return;
+  }
+
+  video.addEventListener('seeked', handleSeeked, { once: true });
+  video.addEventListener('error', handleError, { once: true });
+  video.currentTime = targetTime;
+});
+
+const updateVideoPreviewTime = async (time: number) => {
+  if (droppedMediaType.value !== 'video') return;
+
+  try {
+    await seekVideoTo(time);
+  } catch (error) {
+    reportError('Unable to preview that video frame.', error);
+  }
+};
+
+const updateVideoPreviewTimeLive = (time: number) => {
+  if (droppedMediaType.value !== 'video') return;
+
+  const video = videoElementRef.value;
+  if (!video) return;
+
+  const targetTime = clampVideoTime(time);
+  pauseVideoSelectionPreview();
+  videoCurrentTime.value = targetTime;
+  video.currentTime = targetTime;
+  updateVideoMinimapPreview();
+  scheduleVideoSceneImageEffectPreviewRefresh();
+};
+
+const toggleVideoSelectionPreview = async () => {
+  const video = videoElementRef.value;
+  if (!video || droppedMediaType.value !== 'video') return;
+
+  if (isVideoSelectionPlaying.value) {
+    pauseVideoSelectionPreview();
+    return;
+  }
+
+  try {
+    await seekVideoTo(normalizedVideoTrim.value.start);
+    isVideoSelectionPlaying.value = true;
+    await video.play();
+    scheduleVideoSceneImageEffectPreviewRefresh();
+  } catch (error) {
+    isVideoSelectionPlaying.value = false;
+    reportError('Unable to play the selected video range.', error);
+  }
+};
+
+const exportGif = async () => {
+  if (droppedMediaType.value !== 'video') {
+    showEditorNotice('Import a video before exporting a GIF.', 'info');
+    return;
+  }
+
+  const video = videoElementRef.value;
+  if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+    showEditorNotice('The video is still loading. Try again in a moment.', 'info');
+    return;
+  }
+
+  pauseVideoSelectionPreview();
+  isGifExporting.value = true;
+  gifExportProgress.value = 0;
+
+  try {
+    const { start, duration } = normalizedVideoTrim.value;
+    const fps = Math.max(1, Math.min(60, videoExportFps.value || 24));
+    const quality = Math.max(16, Math.min(256, videoExportQuality.value || 160));
+    const frameCount = Math.max(1, Math.ceil(duration * fps));
+    const delay = Math.round(1000 / fps);
+    const gif = GIFEncoder({ initialCapacity: 1024 * 1024 });
+
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+      const frameTime = Math.min(start + frameIndex / fps, start + duration);
+      await seekVideoTo(frameTime);
+      const canvas = await createExportCanvas(video, video.videoWidth, video.videoHeight);
+      const ctx = canvas.getContext('2d');
+      const imageData = ctx?.getImageData(0, 0, canvas.width, canvas.height);
+      if (!imageData) {
+        throw new Error('Could not read the rendered GIF frame.');
+      }
+
+      const palette = quantize(imageData.data, quality);
+      const index = applyPalette(imageData.data, palette);
+      gif.writeFrame(index, canvas.width, canvas.height, {
+        palette,
+        delay,
+        repeat: 0
+      });
+      gifExportProgress.value = Math.round(((frameIndex + 1) / frameCount) * 100);
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    }
+
+    gif.finish();
+    const blob = new Blob([gif.bytes()], { type: 'image/gif' });
+    downloadBlob(blob, getGifExportFileName());
+    trackEvent('export_image', {
+      export_format: 'gif',
+      frame_count: frameCount,
+      fps,
+      trim_duration_seconds: Number(duration.toFixed(2)),
+      ...getAnalyticsContext()
+    });
+    void recordImageExport('download');
+    recordReviewPromptExport();
+    showEditorNotice('Exported the GIF successfully.', 'success');
+    openSharePrompt('export');
+  } catch (error) {
+    reportError('Unable to export the GIF right now.', error);
+  } finally {
+    isGifExporting.value = false;
+  }
 };
 
 const downloadBlob = (blob: Blob, fileName: string) => {
@@ -2938,7 +3476,21 @@ const uploadImageToImgBbHost = async () => {
 // Reset all state to default values
 const resetSession = () => {
   // Reset image and transform
+  revokeBaseVideoObjectUrl();
   droppedImageSrc.value = null;
+  droppedMediaType.value = 'image';
+  videoDuration.value = 0;
+  videoTrimStart.value = 0;
+  videoTrimEnd.value = 0;
+  videoTimelineViewStart.value = 0;
+  videoTimelineViewEnd.value = 0;
+  videoCurrentTime.value = 0;
+  videoTrimPreviewEdge.value = 'start';
+  isVideoSelectionPlaying.value = false;
+  videoMinimapPreviewSrc.value = null;
+  videoExportFps.value = 24;
+  videoExportQuality.value = 160;
+  gifExportProgress.value = 0;
   imageTransform.x = 0;
   imageTransform.y = 0;
   imageTransform.scale = 1;
@@ -3579,6 +4131,9 @@ onUnmounted(() => {
   if (dropzoneScaleAnimationFrame !== null) {
     window.cancelAnimationFrame(dropzoneScaleAnimationFrame);
   }
+  if (videoSceneEffectPreviewAnimationFrame !== null) {
+    window.cancelAnimationFrame(videoSceneEffectPreviewAnimationFrame);
+  }
   disposeCanvasInteraction();
   disposeImageOverlayRuntime();
   window.removeEventListener('beforeunload', handleBeforeUnload);
@@ -3587,6 +4142,7 @@ onUnmounted(() => {
   if (windowResizeHandler) {
     window.removeEventListener('resize', windowResizeHandler);
   }
+  revokeBaseVideoObjectUrl();
   unsavedNavigationStore.reset();
 });
 
@@ -4024,7 +4580,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             ></v-btn>
           </template>
         </v-tooltip>
-        <v-tooltip text="Save Image" location="bottom">
+        <v-tooltip :text="droppedMediaType === 'video' ? 'Save Current Frame' : 'Save Image'" location="bottom">
           <template v-slot:activator="{ props }">
             <v-btn 
               v-bind="props" 
@@ -4035,6 +4591,17 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             ></v-btn>
           </template>
         </v-tooltip>
+        <v-tooltip text="Export GIF" location="bottom">
+          <template v-slot:activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon="mdi-file-gif-box"
+              :loading="isGifExporting"
+              :disabled="droppedMediaType !== 'video' || !droppedImageSrc || isGifExporting"
+              @click="exportGif"
+            ></v-btn>
+          </template>
+        </v-tooltip>
         <v-tooltip text="Upload to ImgBB" location="bottom">
           <template v-slot:activator="{ props }">
             <v-btn
@@ -4042,7 +4609,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               icon="mdi-cloud-upload-outline"
               @click="uploadImageToImgBbHost"
               :loading="isImageHostUploadInProgress"
-              :disabled="!droppedImageSrc || isImageHostUploadInProgress"
+              :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
             ></v-btn>
           </template>
         </v-tooltip>
@@ -4307,7 +4874,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   ></v-btn>
                 </template>
               </v-tooltip>
-              <v-tooltip text="Save Image" location="bottom">
+              <v-tooltip :text="droppedMediaType === 'video' ? 'Save Current Frame' : 'Save Image'" location="bottom">
                 <template v-slot:activator="{ props }">
                   <v-btn
                     v-bind="props"
@@ -4318,6 +4885,17 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   ></v-btn>
                 </template>
               </v-tooltip>
+              <v-tooltip text="Export GIF" location="bottom">
+                <template v-slot:activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    icon="mdi-file-gif-box"
+                    :loading="isGifExporting"
+                    :disabled="droppedMediaType !== 'video' || !droppedImageSrc || isGifExporting"
+                    @click="exportGif"
+                  ></v-btn>
+                </template>
+              </v-tooltip>
               <v-tooltip text="Upload to ImgBB" location="bottom">
                 <template v-slot:activator="{ props }">
                   <v-btn
@@ -4325,7 +4903,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     icon="mdi-cloud-upload-outline"
                     @click="uploadImageToImgBbHost"
                     :loading="isImageHostUploadInProgress"
-                    :disabled="!droppedImageSrc || isImageHostUploadInProgress"
+                    :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
                   ></v-btn>
                 </template>
               </v-tooltip>
@@ -4743,7 +5321,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 color="primary"
                 prepend-icon="mdi-cloud-upload-outline"
                 :loading="isImageHostUploadInProgress"
-                :disabled="!droppedImageSrc || isImageHostUploadInProgress"
+                :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
                 @click="uploadImageToImgBbHost"
               >
                 Upload Current Screenshot
@@ -5096,7 +5674,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
       type="file" 
       ref="fileInputRef"
       class="hidden-input" 
-      accept="image/*" 
+      accept="image/*,video/*" 
       @change="handleFileSelect"
     />
     <input
@@ -5270,6 +5848,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
           :image-mask-brush-strength="imageMaskBrushStrength"
           :image-overlay-tool="imageOverlayTool"
           :image-overlays="imageOverlays"
+          :minimap-preview-src="minimapPreviewSrc"
           :minimap-ref-setter="setMinimapElement"
           :minimap-size="minimapSize"
           :minimap-viewport="minimapViewport"
@@ -5350,7 +5929,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             
             <!-- Display Dropped Image -->
             <img 
-              v-if="droppedImageSrc"
+              v-if="droppedImageSrc && droppedMediaType === 'image'"
               ref="imageElementRef"
               :src="droppedImageSrc" 
               alt="Dropped Screenshot"
@@ -5361,6 +5940,191 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               @pointerdown="handleImageMouseDown"
               @dblclick="enableImageDragFromCanvas"
             />
+            <video
+              v-if="droppedImageSrc && droppedMediaType === 'video'"
+              ref="videoElementRef"
+              :src="droppedImageSrc"
+              class="dropped-image"
+              :style="imageStyle as CSSProperties"
+              muted
+              playsinline
+              preload="metadata"
+              draggable="false"
+              @loadedmetadata="handleVideoLoadedMetadata"
+              @loadeddata="handleVideoFrameReady"
+              @timeupdate="handleVideoTimeUpdate"
+              @error="handleVideoLoadError"
+              @ended="handleVideoEnded"
+              @dragstart="preventNativePreviewDrag"
+              @pointerdown="handleImageMouseDown"
+              @dblclick="enableImageDragFromCanvas"
+            ></video>
+            <Teleport to="body" :disabled="!shouldFloatVideoControls">
+              <div
+                v-if="droppedImageSrc && droppedMediaType === 'video'"
+                :class="[
+                  'video-trim-panel',
+                  `video-trim-panel-${videoControlsPlacement}`,
+                  {
+                    'video-trim-panel-collapsed': videoControlsCollapsed,
+                    'video-trim-panel-floating': shouldFloatVideoControls
+                  }
+                ]"
+                @pointerdown.stop
+                @wheel.stop
+              >
+              <div class="video-trim-panel-header">
+                <span>{{ videoTrimLabel }}</span>
+                <div class="video-trim-panel-header-actions">
+                  <span>{{ estimatedGifFrameCount }} frames</span>
+                  <v-tooltip :text="videoControlsPlacementLabel" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="x-small"
+                        variant="text"
+                        :icon="videoControlsPlacement === 'bottom' ? 'mdi-arrow-up-bold-outline' : 'mdi-arrow-down-bold-outline'"
+                        @click="toggleVideoControlsPlacement"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip v-if="videoControlsCollapsed" text="Export selected range as GIF" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="x-small"
+                        variant="text"
+                        icon="mdi-file-gif-box"
+                        :loading="isGifExporting"
+                        :disabled="isGifExporting"
+                        @click="exportGif"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip :text="videoControlsCollapsed ? 'Expand video controls' : 'Collapse video controls'" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="x-small"
+                        variant="text"
+                        :icon="videoControlsCollapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                        @click="videoControlsCollapsed = !videoControlsCollapsed"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                </div>
+              </div>
+              <template v-if="!videoControlsCollapsed">
+              <div class="video-timeline-window-row">
+                <span>{{ videoTimelineViewLabel }}</span>
+                <div class="video-timeline-actions">
+                  <v-tooltip text="Pan earlier" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-chevron-left" @click="nudgeVideoTimeline(-1)"></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Zoom out" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-magnify-minus-outline" @click="zoomVideoTimeline('out')"></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Focus on selection" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-selection-search" @click="focusVideoTimelineOnSelection"></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Show full video" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-fit-to-screen-outline" @click="showFullVideoTimeline"></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Zoom in" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-magnify-plus-outline" @click="zoomVideoTimeline('in')"></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Pan later" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-chevron-right" @click="nudgeVideoTimeline(1)"></v-btn>
+                    </template>
+                  </v-tooltip>
+                </div>
+              </div>
+              <v-range-slider
+                :model-value="[videoTrimStart, videoTrimEnd]"
+                :min="normalizedVideoTimelineView.start"
+                :max="normalizedVideoTimelineView.end"
+                :step="0.01"
+                density="compact"
+                hide-details
+                color="primary"
+                class="video-trim-range"
+                @update:model-value="updateVideoTrimRange"
+              ></v-range-slider>
+              <div class="video-export-controls">
+                <v-tooltip :text="isVideoSelectionPlaying ? 'Pause selection preview' : 'Play selection preview'" location="top">
+                  <template v-slot:activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      :icon="isVideoSelectionPlaying ? 'mdi-pause' : 'mdi-play'"
+                      variant="tonal"
+                      size="small"
+                      :disabled="!videoDuration"
+                      @click="toggleVideoSelectionPreview"
+                    ></v-btn>
+                  </template>
+                </v-tooltip>
+                <v-slider
+                  v-model.number="videoCurrentTime"
+                  :min="normalizedVideoTrim.start"
+                  :max="normalizedVideoTrim.end"
+                  :step="0.01"
+                  density="compact"
+                  hide-details
+                  color="secondary"
+                  class="video-current-time"
+                  @update:model-value="updateVideoPreviewTimeLive(Number($event))"
+                ></v-slider>
+                <v-text-field
+                  v-model.number="videoExportFps"
+                  label="FPS"
+                  type="number"
+                  min="1"
+                  max="60"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                ></v-text-field>
+                <v-text-field
+                  v-model.number="videoExportQuality"
+                  label="Colors"
+                  type="number"
+                  min="16"
+                  max="256"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                ></v-text-field>
+                <v-tooltip text="Export selected range as GIF" location="top">
+                  <template v-slot:activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      color="primary"
+                      prepend-icon="mdi-file-gif-box"
+                      :loading="isGifExporting"
+                      :disabled="isGifExporting"
+                      @click="exportGif"
+                    >
+                      {{ isGifExporting ? `${gifExportProgress}%` : 'GIF' }}
+                    </v-btn>
+                  </template>
+                </v-tooltip>
+              </div>
+              </template>
+              </div>
+            </Teleport>
             <canvas
               v-for="overlay in effectAwareImageOverlays.affected"
               v-show="droppedImageSrc"
@@ -5414,7 +6178,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <!-- Display Placeholder -->
             <div v-if="!droppedImageSrc" class="text-center">
               <v-icon size="x-large" color="grey-darken-1">mdi-paperclip</v-icon>
-              <div class="text-grey-darken-1 mt-2">Click or drag and drop your screenshot here</div>
+              <div class="text-grey-darken-1 mt-2">Click or drag and drop your screenshot or video here</div>
             </div>
 
             <!-- Chat Overlay with fixed-width wrapping -->
@@ -5607,6 +6371,149 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   width: auto;
   height: auto;
   object-fit: initial;
+}
+
+.video-trim-panel {
+  position: absolute;
+  z-index: 320;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(17, 24, 39, 0.88);
+  color: #f8fafc;
+  backdrop-filter: blur(10px);
+}
+
+.video-trim-panel:not(.video-trim-panel-collapsed) {
+  left: 12px;
+  right: 12px;
+  width: auto;
+  padding: 10px 12px 12px;
+  border-radius: 8px;
+}
+
+.video-trim-panel-bottom {
+  bottom: 12px;
+}
+
+.video-trim-panel-top {
+  top: 12px;
+}
+
+.video-trim-panel-collapsed {
+  left: auto;
+  right: 12px;
+  width: min(420px, calc(100% - 24px));
+  padding: 7px 10px;
+  border-radius: 999px;
+}
+
+.video-trim-panel-collapsed .video-trim-panel-header {
+  margin-bottom: 0;
+  min-height: 28px;
+}
+
+.video-trim-panel-collapsed .video-trim-panel-header > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-trim-panel-floating {
+  position: fixed;
+  left: 50% !important;
+  right: auto !important;
+  width: min(720px, calc(100vw - 32px)) !important;
+  max-height: min(52vh, 360px);
+  overflow-y: auto;
+  transform: translateX(-50%);
+  z-index: 2600;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+}
+
+.video-trim-panel-floating.video-trim-panel-bottom {
+  bottom: 64px;
+}
+
+.video-trim-panel-floating.video-trim-panel-top {
+  top: 16px;
+}
+
+.video-trim-panel-floating.video-trim-panel-collapsed {
+  width: min(420px, calc(100vw - 32px)) !important;
+}
+
+.video-trim-panel-header,
+.video-timeline-window-row,
+.video-export-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.video-trim-panel-header {
+  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: rgba(248, 250, 252, 0.86);
+}
+
+.video-trim-panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.video-trim-panel-header-actions :deep(.v-btn) {
+  width: 26px;
+  height: 26px;
+  color: rgba(248, 250, 252, 0.86);
+}
+
+.video-timeline-window-row {
+  margin-bottom: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: rgba(248, 250, 252, 0.68);
+}
+
+.video-timeline-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.video-timeline-actions :deep(.v-btn) {
+  width: 26px;
+  height: 26px;
+  color: rgba(248, 250, 252, 0.86);
+}
+
+.video-trim-range {
+  margin-top: -6px;
+}
+
+.video-current-time {
+  min-width: 160px;
+}
+
+.video-export-controls :deep(.v-field) {
+  width: 88px;
+}
+
+@media (max-width: 720px) {
+  .video-timeline-window-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .video-export-controls {
+    flex-wrap: wrap;
+  }
+
+  .video-current-time {
+    min-width: 100%;
+  }
 }
 
 .image-mask-brush-preview {

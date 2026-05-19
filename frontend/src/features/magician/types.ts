@@ -78,6 +78,11 @@ export interface EditorStateSnapshot {
   characterName: string;
   chatlogText: string;
   droppedImageSrc: string | null;
+  droppedMediaType?: 'image' | 'video';
+  videoTrimStart?: number;
+  videoTrimEnd?: number;
+  videoExportFps?: number;
+  videoExportQuality?: number;
   dropZoneWidth: number;
   dropZoneHeight: number;
   imageTransform: ChatTransform;

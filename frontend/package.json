@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@types/js-cookie": "^3.0.6",
+    "gifenc": "^1.0.3",
     "html2canvas": "^1.4.1",
     "js-cookie": "^3.0.5",
     "pinia": "^3.0.1",

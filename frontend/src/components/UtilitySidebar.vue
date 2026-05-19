@@ -7,6 +7,7 @@ defineProps<{
   activeImageOverlayHasMask: boolean;
   activeImageOverlayId: string | null;
   droppedImageSrc: string | null;
+  minimapPreviewSrc: string | null;
   imageMaskBrushSize: number;
   imageMaskBrushSoftness: number;
   imageMaskBrushStrength: number;
@@ -87,7 +88,7 @@ const emit = defineEmits<{
           @click="emit('recenter-image-from-minimap', $event)"
         >
           <img
-            :src="droppedImageSrc"
+            :src="minimapPreviewSrc || droppedImageSrc"
             alt="Navigator preview"
             class="image-minimap-preview"
           />

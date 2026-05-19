@@ -9,12 +9,42 @@ defineOptions({
 });
 
 const showChangelogDialog = ref(false);
-const version = 'v2.0.35-beta';
+const version = 'v2.1.0-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
 
 const changelog = [
+    {
+        version: 'v2.1.0-beta',
+        date: 'MAY-19-2026',
+        changes: [
+            {
+                type: 'new',
+                items: [
+                    'Added video import support so users can drag in browser-supported video files and edit them with the same canvas tools used for screenshots',
+                    'Added animated GIF export with selectable trim ranges, FPS control up to 60 FPS, color-count tuning, and local browser-side encoding',
+                    'Added video selection playback that loops like the final GIF preview, including live scrubbing and current-frame preview while adjusting trim handles'
+                ]
+            },
+            {
+                type: 'improved',
+                items: [
+                    'Added zoomable video trim controls with selection focus, pan, full-video reset, and usable handling for long clips with very short GIF selections',
+                    'Improved video editing ergonomics with collapsible controls, top/bottom placement, floating controls for narrow canvases, and GIF export access while collapsed',
+                    'Updated the Navigator to support video sources by showing a live current-frame thumbnail instead of treating the video file as a static image'
+                ]
+            },
+            {
+                type: 'fixed',
+                items: [
+                    'Fixed video drag-and-drop detection for files whose browser MIME type is missing or incomplete by falling back to common video extensions',
+                    'Fixed end-trim handle preview flicker so dragging the end point consistently previews the included final frame',
+                    'Fixed CCTV live preview on video sources by refreshing scene-effect previews during playback and scrubbing'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.0.35-beta',
         date: 'MAY-18-2026',
