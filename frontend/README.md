@@ -46,15 +46,13 @@ A powerful web-based tool for creating, editing, and managing screenshots with a
    npm run dev
    ```
 
-### AdSense Configuration
+Optional financial support links use Ko-fi only. Set `VITE_KOFI_URL` in `.env.local` after the project page is ready:
 
-To enable the HomeView ad rail with Google AdSense:
+```env
+VITE_KOFI_URL=https://ko-fi.com/your-page
+```
 
-1. Copy `.env.example` to `.env.local`
-2. Set `VITE_ADSENSE_CLIENT_ID` to your AdSense publisher ID, for example `ca-pub-xxxxxxxxxxxxxxxx`
-3. Set `VITE_ADSENSE_HOME_RAIL_SLOT` to the ad slot ID for your HomeView unit
-
-The existing in-app ad toggle still controls whether the slot is shown.
+When `VITE_KOFI_URL` is not set, the contribution button and home page support section stay hidden.
 
 ## 🛠️ Usage
 

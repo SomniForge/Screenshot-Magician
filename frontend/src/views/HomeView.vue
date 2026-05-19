@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import AdSlot from '@/components/AdSlot.vue';
-import { useAdPreferences } from '@/composables/useAdPreferences';
+import { contributionUrl } from '@/config/contributions';
+import { useAnalytics } from '@/composables/useAnalytics';
 import { useLiveStatsSummary } from '@/composables/useLiveStats';
 import { useTestimonials } from '@/composables/useTestimonials';
 
@@ -62,7 +62,7 @@ const reviewAlertTone = ref<'success' | 'error' | 'info'>('success');
 const reviewAlertText = ref('');
 const route = useRoute();
 
-const { showAds } = useAdPreferences();
+const { trackEvent } = useAnalytics();
 const { summary, hasSummaryError, lastSummaryRefreshAt } = useLiveStatsSummary();
 const {
   hasTestimonialsError,
@@ -196,6 +196,13 @@ const submitReview = async () => {
       ? error.message
       : 'We could not save your review right now.';
   }
+};
+
+const trackContributionClick = (location: string) => {
+  trackEvent('open_contribution_link', {
+    contribution_provider: 'ko-fi',
+    link_location: location
+  });
 };
 
 const scrollToHashTarget = async (hash = route.hash) => {
@@ -626,24 +633,30 @@ watch(() => route.hash, (hash) => {
       </v-container>
     </section>
 
-    <section v-if="showAds" class="support-section">
-      <v-container class="pt-0 pb-10">
-        <v-row justify="center">
-          <v-col cols="12" lg="10">
-            <div class="text-center mb-4">
-              <div class="text-overline">Support Screenshot Magician</div>
-              <div class="text-h5 font-weight-bold mb-2">A small sponsor slot can help cover hosting costs</div>
-              <p class="text-medium-emphasis mb-0">
-                We keep this near the bottom so it supports the project without getting in the way of discovery.
-              </p>
-            </div>
-            <AdSlot
-              compact
-              title="Support the project"
-              description="A future ad here can help cover hosting costs. If you'd rather not see ads, you can disable them for free in Settings."
-            />
-          </v-col>
-        </v-row>
+    <section v-if="contributionUrl" class="contribution-section">
+      <v-container class="home-shell home-shell--wide py-10">
+        <div class="contribution-panel">
+          <div class="contribution-copy">
+            <div class="text-overline contribution-kicker">Optional Support</div>
+            <h2 class="text-h5 font-weight-bold mb-2">Screenshot Magician stays free to use.</h2>
+            <p class="text-medium-emphasis mb-0">
+              If the editor saves you time and you want to help with hosting or maintenance, Ko-fi is the only financial contribution link. It is completely optional and never expected.
+            </p>
+          </div>
+          <v-btn
+            :href="contributionUrl"
+            target="_blank"
+            rel="noopener"
+            color="primary"
+            variant="tonal"
+            size="large"
+            prepend-icon="mdi-coffee-outline"
+            class="contribution-button"
+            @click="trackContributionClick('home')"
+          >
+            Support on Ko-fi
+          </v-btn>
+        </div>
       </v-container>
     </section>
   </div>
@@ -815,8 +828,34 @@ watch(() => route.hash, (hash) => {
   scroll-margin-top: 24px;
 }
 
-.support-section {
+.contribution-section {
   border-top: 1px solid var(--home-border);
+}
+
+.contribution-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--home-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(76, 175, 80, 0.12), rgba(66, 165, 245, 0.08)),
+    rgba(255, 255, 255, 0.02);
+}
+
+.contribution-copy {
+  max-width: 760px;
+}
+
+.contribution-kicker {
+  color: #81c784;
+  letter-spacing: 0.08em;
+}
+
+.contribution-button {
+  flex: 0 0 auto;
 }
 
 .review-summary-chip {
@@ -959,6 +998,11 @@ watch(() => route.hash, (hash) => {
   .home-shell--wide {
     width: 100%;
   }
+
+  .contribution-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 @media (max-width: 600px) {
@@ -975,6 +1019,10 @@ watch(() => route.hash, (hash) => {
   }
 
   .hero-actions :deep(.v-btn) {
+    width: 100%;
+  }
+
+  .contribution-button {
     width: 100%;
   }
 }

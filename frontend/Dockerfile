@@ -5,6 +5,8 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+ARG VITE_KOFI_URL
+ENV VITE_KOFI_URL=$VITE_KOFI_URL
 RUN npm run build
 
 FROM nginx:stable-alpine

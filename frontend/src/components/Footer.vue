@@ -1,6 +1,8 @@
 // src/components/Footer.vue
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { contributionUrl } from '@/config/contributions';
+import { useAnalytics } from '@/composables/useAnalytics';
 
 defineOptions({
     name: 'AppFooter'
@@ -10,6 +12,7 @@ const showChangelogDialog = ref(false);
 const version = 'v2.0.35-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
+const { trackEvent } = useAnalytics();
 
 const changelog = [
     {
@@ -344,7 +347,7 @@ const changelog = [
             {
                 type: 'fixed',
                 items: [
-                    'Fixed low-contrast helper text on dark custom surfaces when using light theme variants, improving readability in the editor sidebar navigator and home page ad rail'
+                    'Fixed low-contrast helper text on dark custom surfaces when using light theme variants, improving readability in the editor sidebar and navigator'
                 ]
             }
         ]
@@ -532,9 +535,7 @@ const changelog = [
             {
                 type: 'improved',
                 items: [
-                    'Improved censor management by letting you jump directly to a censored selection or remove it without manually reselecting the same text',
-                    'Added Google AdSense groundwork on the home page with environment-based ad slot configuration and a reusable loader for manual ad units',
-                    'Added Google AdSense site verification meta tag support in the application head for ownership verification'
+                    'Improved censor management by letting you jump directly to a censored selection or remove it without manually reselecting the same text'
                 ]
             }
         ]
@@ -764,6 +765,13 @@ const openChangelog = () => {
     markChangelogAsSeen();
 };
 
+const trackContributionClick = () => {
+    trackEvent('open_contribution_link', {
+        contribution_provider: 'ko-fi',
+        link_location: 'footer'
+    });
+};
+
 onMounted(() => {
     if (typeof window === 'undefined') return;
 
@@ -784,6 +792,21 @@ watch(showChangelogDialog, (isOpen) => {
             <div class="d-flex align-center gap-2">
                 <v-btn icon="mdi-github" density="comfortable" variant="text" href="https://github.com/SomniForge"></v-btn>
                 <v-btn icon="mdi-twitter" density="comfortable" variant="text" href="https://x.com/SomniForge"></v-btn>
+                <v-tooltip v-if="contributionUrl" text="Optional support on Ko-fi" location="top">
+                    <template #activator="{ props }">
+                        <v-btn
+                            v-bind="props"
+                            icon="mdi-coffee-outline"
+                            density="comfortable"
+                            variant="text"
+                            :href="contributionUrl"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="Optional support on Ko-fi"
+                            @click="trackContributionClick"
+                        ></v-btn>
+                    </template>
+                </v-tooltip>
                 <v-divider vertical class="mx-2"></v-divider>
                 <div class="text-caption">
                     <router-link style="text-decoration: none; color: inherit;" to="/terms">Terms</router-link>

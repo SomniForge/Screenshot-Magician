@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_ADSENSE_CLIENT_ID?: string;
-  readonly VITE_ADSENSE_HOME_RAIL_SLOT?: string;
+  readonly VITE_KOFI_URL?: string;
 }
 
 interface ImportMeta {

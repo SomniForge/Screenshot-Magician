@@ -68,7 +68,6 @@ The main editor lives at `/ssmag`. The home page at `/` presents the product, li
 - Create, save, delete, import, and export custom editor themes.
 - Configure smart guide behavior.
 - Configure optional image hosting.
-- Toggle ad display preferences.
 - View the tutorial and keyboard shortcuts from inside the editor.
 
 ### Sharing And Hosting
@@ -84,7 +83,6 @@ The main editor lives at `/ssmag`. The home page at `/` presents the product, li
 - Public testimonials with username, rating, quote, and submission date.
 - In-page review submission form.
 - Live stats cards for unique users, active users, visits, exports, unique exporters, and average exports per user.
-- Optional AdSense rail configuration.
 
 ## Tech Stack
 
@@ -105,7 +103,7 @@ The main editor lives at `/ssmag`. The home page at `/` presents the product, li
 ```text
 Screenshot-Magician/
   frontend/                 Vue/Vuetify application
-    src/components/         Editor, footer, ad components
+    src/components/         Editor, footer, and shared UI components
     src/composables/        Analytics, stats, image hosting, testimonials
     src/features/magician/  Editor logic, types, effects, themes, storage
     src/views/              Home, editor route, privacy, terms
@@ -167,17 +165,17 @@ Create `frontend/.env` for local development, or configure these in your hosting
 
 ```env
 VITE_STATS_API_BASE_URL=http://localhost:3000/api
-VITE_ADSENSE_CLIENT_ID=ca-pub-xxxxxxxxxxxxxxxx
-VITE_ADSENSE_HOME_RAIL_SLOT=1234567890
+# VITE_KOFI_URL=https://ko-fi.com/your-page
 ```
 
 Only `VITE_STATS_API_BASE_URL` is required for stats and testimonials. In production this project currently uses:
 
 ```env
 VITE_STATS_API_BASE_URL=https://stats.ssmag.xyz/api
+# VITE_KOFI_URL=https://ko-fi.com/your-page
 ```
 
-The AdSense variables are optional. If they are not set, the ad slot remains disabled or shows a reserved placeholder depending on environment.
+`VITE_KOFI_URL` controls the optional contribution links. The app only accepts Ko-fi URLs for this value. If it is omitted or invalid, the Ko-fi buttons and home page contribution section are hidden.
 
 ### Backend
 
@@ -301,6 +299,7 @@ For a VPS or Portainer deployment:
 
 ```env
 VITE_STATS_API_BASE_URL=https://stats.yourdomain.com/api
+VITE_KOFI_URL=https://ko-fi.com/your-page
 ```
 
 The compose stack mounts `/app/data`, so stats and testimonials survive container restarts.
@@ -327,6 +326,7 @@ server {
 - Editor projects are saved locally in the user's browser unless exported or uploaded by the user.
 - ImgBB upload uses the user's own API key, stored locally in that browser.
 - The backend stores usage stats and testimonials for the public home page.
+- Financial contributions are optional and are linked only through Ko-fi.
 - See `/privacy` and `/terms` in the app for user-facing policy pages.
 
 ## Contributing

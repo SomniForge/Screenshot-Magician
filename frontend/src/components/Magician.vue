@@ -9,7 +9,6 @@ import ChatEditorPanel from '@/components/ChatEditorPanel.vue';
 import GuidedTutorialPanel from '@/components/GuidedTutorialPanel.vue';
 import KeyboardShortcutsDialog from '@/components/KeyboardShortcutsDialog.vue';
 import UtilitySidebar from '@/components/UtilitySidebar.vue';
-import { useAdPreferences } from '@/composables/useAdPreferences';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { copyTextToClipboard, uploadImageToImgBb } from '@/composables/useImageHosting';
 import { recordImageExport } from '@/composables/useLiveStats';
@@ -167,7 +166,6 @@ const {
   themeSharePayload
 } = useMagicianThemes(vuetifyTheme);
 const { width: viewportWidth } = useDisplay();
-const { showAds, setShowAds } = useAdPreferences();
 const { trackEvent } = useAnalytics();
 const isApplyingHistoryState = ref(false);
 let historyCommitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -4487,23 +4485,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <div class="text-caption text-medium-emphasis mt-2">
               Turn Smart Guides off here anytime you want completely free movement.
             </div>
-          </div>
-
-          <div class="settings-section mb-6">
-            <div class="settings-section-header">
-              <div class="text-subtitle-1">Ads</div>
-              <div class="text-body-2 text-medium-emphasis">
-                Keep a small home page ad slot visible to help offset hosting, or disable ads entirely for free.
-              </div>
-            </div>
-            <v-switch
-              :model-value="showAds"
-              color="primary"
-              inset
-              hide-details
-              label="Show home page ads"
-              @update:model-value="setShowAds(Boolean($event))"
-            ></v-switch>
           </div>
 
           <div class="settings-section mb-6">
