@@ -83,6 +83,8 @@ export interface EditorStateSnapshot {
   videoTrimEnd?: number;
   videoExportFps?: number;
   videoExportQuality?: number;
+  videoGifQualityMode?: 'stable' | 'detailed' | 'crisp';
+  videoWebpQuality?: number;
   dropZoneWidth: number;
   dropZoneHeight: number;
   imageTransform: ChatTransform;

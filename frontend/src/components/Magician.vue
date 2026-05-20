@@ -95,14 +95,25 @@ const videoTimelineViewStart = ref(0);
 const videoTimelineViewEnd = ref(0);
 const videoCurrentTime = ref(0);
 const videoExportFps = ref(24);
-const videoExportQuality = ref(160);
+const videoExportQuality = ref(256);
+const videoGifQualityMode = ref<'stable' | 'detailed' | 'crisp'>('detailed');
+const videoWebpQuality = ref(1);
 const videoTrimPreviewEdge = ref<'start' | 'end'>('start');
 const isVideoSelectionPlaying = ref(false);
 const videoMinimapPreviewSrc = ref<string | null>(null);
 const videoControlsCollapsed = ref(false);
 const videoControlsPlacement = ref<'top' | 'bottom'>('bottom');
+const videoControlsDetached = ref(false);
+const videoControlsPosition = reactive({ x: 0, y: 0 });
+const videoControlsDragState = reactive({
+  active: false,
+  offsetX: 0,
+  offsetY: 0
+});
 const isGifExporting = ref(false);
+const isWebpExporting = ref(false);
 const gifExportProgress = ref(0);
+const webpExportProgress = ref(0);
 
 const chatOverlays = ref<ChatOverlay[]>([]);
 const activeChatOverlayId = ref<string | null>(null);
@@ -1592,6 +1603,8 @@ const createEditorSnapshot = (): EditorStateSnapshot => ({
   videoTrimEnd: videoTrimEnd.value,
   videoExportFps: videoExportFps.value,
   videoExportQuality: videoExportQuality.value,
+  videoGifQualityMode: videoGifQualityMode.value,
+  videoWebpQuality: videoWebpQuality.value,
   dropZoneWidth: dropZoneWidth.value || 800,
   dropZoneHeight: dropZoneHeight.value || 600,
   imageTransform: { ...imageTransform },
@@ -2024,6 +2037,8 @@ const getExportFileName = () => {
 
 const getGifExportFileName = () => getExportFileName().replace(/\.png$/i, '.gif');
 
+const getWebpExportFileName = () => getExportFileName().replace(/\.png$/i, '.webp');
+
 const appShareUrl = computed(() => {
   if (typeof window === 'undefined') {
     return '';
@@ -2113,7 +2128,9 @@ const applyEditorSnapshot = (snapshot: Partial<EditorStateSnapshot>) => {
   videoTrimStart.value = snapshot.videoTrimStart || 0;
   videoTrimEnd.value = snapshot.videoTrimEnd || 0;
   videoExportFps.value = snapshot.videoExportFps || 24;
-  videoExportQuality.value = snapshot.videoExportQuality || 160;
+  videoExportQuality.value = snapshot.videoExportQuality || 256;
+  videoGifQualityMode.value = snapshot.videoGifQualityMode || 'detailed';
+  videoWebpQuality.value = snapshot.videoWebpQuality || 1;
   dropZoneWidth.value = snapshot.dropZoneWidth || 800;
   dropZoneHeight.value = snapshot.dropZoneHeight || 600;
   Object.assign(imageTransform, snapshot.imageTransform || { x: 0, y: 0, scale: 1 });
@@ -2180,6 +2197,9 @@ const setBaseImageFromDataUrl = (src: string) => {
   videoTrimPreviewEdge.value = 'start';
   isVideoSelectionPlaying.value = false;
   videoMinimapPreviewSrc.value = null;
+  videoControlsDetached.value = false;
+  videoGifQualityMode.value = 'detailed';
+  videoWebpQuality.value = 1;
   resetBaseMediaView();
 };
 
@@ -2196,6 +2216,9 @@ const setBaseVideoFromDataUrl = (src: string) => {
   videoTrimPreviewEdge.value = 'start';
   isVideoSelectionPlaying.value = false;
   videoMinimapPreviewSrc.value = null;
+  videoControlsDetached.value = false;
+  videoGifQualityMode.value = 'detailed';
+  videoWebpQuality.value = 1;
   resetBaseMediaView();
 };
 
@@ -2213,6 +2236,9 @@ const setBaseVideoFromFile = (file: File) => {
   videoTrimPreviewEdge.value = 'start';
   isVideoSelectionPlaying.value = false;
   videoMinimapPreviewSrc.value = null;
+  videoControlsDetached.value = false;
+  videoGifQualityMode.value = 'detailed';
+  videoWebpQuality.value = 1;
   resetBaseMediaView();
 };
 
@@ -2982,10 +3008,74 @@ const videoControlsPlacementLabel = computed(() =>
   videoControlsPlacement.value === 'bottom' ? 'Move controls to top' : 'Move controls to bottom'
 );
 
+const videoGifQualityModes = [
+  { title: 'Stable', value: 'stable' },
+  { title: 'Detailed', value: 'detailed' },
+  { title: 'Crisp', value: 'crisp' }
+];
+
 const shouldFloatVideoControls = computed(() => (dropZoneWidth.value || 800) < 560);
+
+const shouldTeleportVideoControls = computed(() => shouldFloatVideoControls.value || videoControlsDetached.value);
+
+const videoControlsPanelStyle = computed<CSSProperties>(() => {
+  if (!videoControlsDetached.value) {
+    return {};
+  }
+
+  return {
+    left: `${videoControlsPosition.x}px`,
+    top: `${videoControlsPosition.y}px`,
+    right: 'auto',
+    bottom: 'auto',
+    transform: 'none'
+  };
+});
 
 const toggleVideoControlsPlacement = () => {
   videoControlsPlacement.value = videoControlsPlacement.value === 'bottom' ? 'top' : 'bottom';
+};
+
+const reanchorVideoControls = () => {
+  videoControlsDetached.value = false;
+  videoControlsDragState.active = false;
+};
+
+const stopVideoControlsDrag = () => {
+  videoControlsDragState.active = false;
+  window.removeEventListener('pointermove', handleVideoControlsDragMove);
+  window.removeEventListener('pointerup', stopVideoControlsDrag);
+};
+
+const handleVideoControlsDragMove = (event: PointerEvent) => {
+  if (!videoControlsDragState.active) return;
+
+  const panelWidth = videoControlsCollapsed.value ? 420 : 720;
+  const panelHeight = videoControlsCollapsed.value ? 52 : 220;
+  const maxX = Math.max(8, window.innerWidth - Math.min(panelWidth, window.innerWidth - 16));
+  const maxY = Math.max(8, window.innerHeight - Math.min(panelHeight, window.innerHeight - 16));
+  videoControlsPosition.x = Math.max(8, Math.min(maxX, event.clientX - videoControlsDragState.offsetX));
+  videoControlsPosition.y = Math.max(8, Math.min(maxY, event.clientY - videoControlsDragState.offsetY));
+};
+
+const startVideoControlsDrag = (event: PointerEvent) => {
+  const target = event.target;
+  if (target instanceof HTMLElement && target.closest('button, input, textarea, .v-field, .v-slider')) {
+    return;
+  }
+
+  const panel = (event.currentTarget as HTMLElement).closest('.video-trim-panel');
+  if (!panel) return;
+
+  const rect = panel.getBoundingClientRect();
+  videoControlsDetached.value = true;
+  videoControlsPosition.x = rect.left;
+  videoControlsPosition.y = rect.top;
+  videoControlsDragState.active = true;
+  videoControlsDragState.offsetX = event.clientX - rect.left;
+  videoControlsDragState.offsetY = event.clientY - rect.top;
+  window.addEventListener('pointermove', handleVideoControlsDragMove);
+  window.addEventListener('pointerup', stopVideoControlsDrag, { once: true });
 };
 
 const handleVideoLoadedMetadata = () => {
@@ -3235,6 +3325,210 @@ const toggleVideoSelectionPreview = async () => {
   }
 };
 
+const waitForIdleFrame = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+
+const getVideoExportFrameMetrics = () => {
+  const { start, duration } = normalizedVideoTrim.value;
+  const fps = Math.max(1, Math.min(60, videoExportFps.value || 24));
+  const frameCount = Math.max(1, Math.ceil(duration * fps));
+  const delay = Math.round(1000 / fps);
+
+  return { start, duration, fps, frameCount, delay };
+};
+
+const renderVideoExportFrame = async (video: HTMLVideoElement, frameTime: number) => {
+  await seekVideoTo(frameTime);
+  return await createExportCanvas(video, video.videoWidth, video.videoHeight);
+};
+
+const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
+  new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error(`Could not encode ${type}.`));
+        return;
+      }
+
+      resolve(blob);
+    }, type, quality);
+  });
+
+const getGifPaletteSamplingConfig = (frameCount: number) => {
+  if (videoGifQualityMode.value === 'crisp') {
+    return null;
+  }
+
+  if (videoGifQualityMode.value === 'stable') {
+    return {
+      sampleFrameLimit: 100,
+      maxSampleWidth: 180,
+      maxSampleHeight: 140,
+      progressBudget: 18
+    };
+  }
+
+  return {
+    sampleFrameLimit: Math.min(220, Math.max(120, frameCount)),
+    maxSampleWidth: 360,
+    maxSampleHeight: 280,
+    progressBudget: 28
+  };
+};
+
+const buildGifGlobalPalette = async (
+  video: HTMLVideoElement,
+  start: number,
+  duration: number,
+  fps: number,
+  frameCount: number,
+  quality: number,
+  onProgress: (progress: number) => void
+) => {
+  const config = getGifPaletteSamplingConfig(frameCount);
+  if (!config) return null;
+
+  const sampleEvery = Math.max(1, Math.floor(frameCount / config.sampleFrameLimit));
+  const paletteSampleCanvas = document.createElement('canvas');
+  const paletteSampleScale = Math.min(
+    1,
+    config.maxSampleWidth / (dropZoneWidth.value || 800),
+    config.maxSampleHeight / (dropZoneHeight.value || 600)
+  );
+  paletteSampleCanvas.width = Math.max(1, Math.round((dropZoneWidth.value || 800) * paletteSampleScale));
+  paletteSampleCanvas.height = Math.max(1, Math.round((dropZoneHeight.value || 600) * paletteSampleScale));
+  const paletteSampleCtx = paletteSampleCanvas.getContext('2d', { willReadFrequently: true });
+  const paletteSamples: Uint8ClampedArray[] = [];
+
+  if (!paletteSampleCtx) {
+    throw new Error('Could not prepare GIF color sampling.');
+  }
+
+  for (let frameIndex = 0; frameIndex < frameCount; frameIndex += sampleEvery) {
+    const frameTime = Math.min(start + frameIndex / fps, start + duration);
+    const canvas = await renderVideoExportFrame(video, frameTime);
+    paletteSampleCtx.clearRect(0, 0, paletteSampleCanvas.width, paletteSampleCanvas.height);
+    paletteSampleCtx.drawImage(canvas, 0, 0, paletteSampleCanvas.width, paletteSampleCanvas.height);
+    paletteSamples.push(paletteSampleCtx.getImageData(0, 0, paletteSampleCanvas.width, paletteSampleCanvas.height).data);
+    onProgress(Math.min(config.progressBudget, Math.round(((frameIndex + sampleEvery) / frameCount) * config.progressBudget)));
+    await waitForIdleFrame();
+  }
+
+  const combinedSampleLength = paletteSamples.reduce((total, sample) => total + sample.length, 0);
+  const combinedSamples = new Uint8Array(combinedSampleLength);
+  let sampleOffset = 0;
+  paletteSamples.forEach((sample) => {
+    combinedSamples.set(sample, sampleOffset);
+    sampleOffset += sample.length;
+  });
+
+  return {
+    palette: quantize(combinedSamples, quality),
+    progressBudget: config.progressBudget
+  };
+};
+
+const writeUint16 = (target: Uint8Array, offset: number, value: number) => {
+  target[offset] = value & 0xff;
+  target[offset + 1] = (value >> 8) & 0xff;
+};
+
+const writeUint24 = (target: Uint8Array, offset: number, value: number) => {
+  target[offset] = value & 0xff;
+  target[offset + 1] = (value >> 8) & 0xff;
+  target[offset + 2] = (value >> 16) & 0xff;
+};
+
+const writeUint32 = (target: Uint8Array, offset: number, value: number) => {
+  target[offset] = value & 0xff;
+  target[offset + 1] = (value >> 8) & 0xff;
+  target[offset + 2] = (value >> 16) & 0xff;
+  target[offset + 3] = (value >> 24) & 0xff;
+};
+
+const asciiBytes = (value: string) => new TextEncoder().encode(value);
+
+const createRiffChunk = (fourCc: string, payload: Uint8Array) => {
+  const chunk = new Uint8Array(8 + payload.length + (payload.length % 2));
+  chunk.set(asciiBytes(fourCc), 0);
+  writeUint32(chunk, 4, payload.length);
+  chunk.set(payload, 8);
+  return chunk;
+};
+
+const concatBytes = (parts: Uint8Array[]) => {
+  const totalLength = parts.reduce((total, part) => total + part.length, 0);
+  const output = new Uint8Array(totalLength);
+  let offset = 0;
+  parts.forEach((part) => {
+    output.set(part, offset);
+    offset += part.length;
+  });
+  return output;
+};
+
+const extractWebpFrameChunks = async (blob: Blob) => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const decoder = new TextDecoder('ascii');
+  if (decoder.decode(bytes.slice(0, 4)) !== 'RIFF' || decoder.decode(bytes.slice(8, 12)) !== 'WEBP') {
+    throw new Error('The browser returned an invalid WebP frame.');
+  }
+
+  const chunks: Uint8Array[] = [];
+  let offset = 12;
+  while (offset + 8 <= bytes.length) {
+    const fourCc = decoder.decode(bytes.slice(offset, offset + 4));
+    const size = bytes[offset + 4]
+      | (bytes[offset + 5] << 8)
+      | (bytes[offset + 6] << 16)
+      | (bytes[offset + 7] << 24);
+    const chunkEnd = offset + 8 + size + (size % 2);
+    if (['ALPH', 'VP8 ', 'VP8L'].includes(fourCc)) {
+      chunks.push(bytes.slice(offset, chunkEnd));
+    }
+    offset = chunkEnd;
+  }
+
+  if (chunks.length === 0) {
+    throw new Error('The browser returned a WebP frame without image data.');
+  }
+
+  return concatBytes(chunks);
+};
+
+const createAnimatedWebpBlob = (frames: Array<{ data: Uint8Array; duration: number }>, width: number, height: number) => {
+  const vp8xPayload = new Uint8Array(10);
+  vp8xPayload[0] = 0x02;
+  writeUint24(vp8xPayload, 4, Math.max(0, width - 1));
+  writeUint24(vp8xPayload, 7, Math.max(0, height - 1));
+
+  const animPayload = new Uint8Array(6);
+  writeUint16(animPayload, 4, 0);
+
+  const chunks = [
+    createRiffChunk('VP8X', vp8xPayload),
+    createRiffChunk('ANIM', animPayload)
+  ];
+
+  frames.forEach((frame) => {
+    const frameHeader = new Uint8Array(16);
+    writeUint24(frameHeader, 0, 0);
+    writeUint24(frameHeader, 3, 0);
+    writeUint24(frameHeader, 6, Math.max(0, width - 1));
+    writeUint24(frameHeader, 9, Math.max(0, height - 1));
+    writeUint24(frameHeader, 12, Math.max(1, Math.round(frame.duration)));
+    frameHeader[15] = 0x02;
+    chunks.push(createRiffChunk('ANMF', concatBytes([frameHeader, frame.data])));
+  });
+
+  const webpPayload = concatBytes([asciiBytes('WEBP'), ...chunks]);
+  const riff = new Uint8Array(8 + webpPayload.length);
+  riff.set(asciiBytes('RIFF'), 0);
+  writeUint32(riff, 4, webpPayload.length);
+  riff.set(webpPayload, 8);
+
+  return new Blob([riff], { type: 'image/webp' });
+};
+
 const exportGif = async () => {
   if (droppedMediaType.value !== 'video') {
     showEditorNotice('Import a video before exporting a GIF.', 'info');
@@ -3252,32 +3546,43 @@ const exportGif = async () => {
   gifExportProgress.value = 0;
 
   try {
-    const { start, duration } = normalizedVideoTrim.value;
-    const fps = Math.max(1, Math.min(60, videoExportFps.value || 24));
-    const quality = Math.max(16, Math.min(256, videoExportQuality.value || 160));
-    const frameCount = Math.max(1, Math.ceil(duration * fps));
-    const delay = Math.round(1000 / fps);
+    const { start, duration, fps, frameCount, delay } = getVideoExportFrameMetrics();
+    const quality = Math.max(16, Math.min(256, videoExportQuality.value || 256));
+    const globalPaletteResult = await buildGifGlobalPalette(
+      video,
+      start,
+      duration,
+      fps,
+      frameCount,
+      quality,
+      (progress) => {
+        gifExportProgress.value = progress;
+      }
+    );
+    const globalPalette = globalPaletteResult?.palette ?? null;
+    const progressStart = globalPaletteResult?.progressBudget ?? 0;
     const gif = GIFEncoder({ initialCapacity: 1024 * 1024 });
 
     for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
       const frameTime = Math.min(start + frameIndex / fps, start + duration);
-      await seekVideoTo(frameTime);
-      const canvas = await createExportCanvas(video, video.videoWidth, video.videoHeight);
+      const canvas = await renderVideoExportFrame(video, frameTime);
       const ctx = canvas.getContext('2d');
       const imageData = ctx?.getImageData(0, 0, canvas.width, canvas.height);
       if (!imageData) {
         throw new Error('Could not read the rendered GIF frame.');
       }
 
-      const palette = quantize(imageData.data, quality);
-      const index = applyPalette(imageData.data, palette);
+      const framePalette = globalPalette ?? quantize(imageData.data, quality);
+      const index = applyPalette(imageData.data, framePalette);
       gif.writeFrame(index, canvas.width, canvas.height, {
-        palette,
+        ...(globalPalette
+          ? (frameIndex === 0 ? { palette: framePalette } : {})
+          : { palette: framePalette }),
         delay,
         repeat: 0
       });
-      gifExportProgress.value = Math.round(((frameIndex + 1) / frameCount) * 100);
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      gifExportProgress.value = progressStart + Math.round(((frameIndex + 1) / frameCount) * (100 - progressStart));
+      await waitForIdleFrame();
     }
 
     gif.finish();
@@ -3287,6 +3592,7 @@ const exportGif = async () => {
       export_format: 'gif',
       frame_count: frameCount,
       fps,
+      gif_quality_mode: videoGifQualityMode.value,
       trim_duration_seconds: Number(duration.toFixed(2)),
       ...getAnalyticsContext()
     });
@@ -3298,6 +3604,69 @@ const exportGif = async () => {
     reportError('Unable to export the GIF right now.', error);
   } finally {
     isGifExporting.value = false;
+  }
+};
+
+const exportWebp = async () => {
+  if (droppedMediaType.value !== 'video') {
+    showEditorNotice('Import a video before exporting an animated WebP.', 'info');
+    return;
+  }
+
+  const video = videoElementRef.value;
+  if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+    showEditorNotice('The video is still loading. Try again in a moment.', 'info');
+    return;
+  }
+
+  if (!HTMLCanvasElement.prototype.toBlob) {
+    showEditorNotice('This browser cannot encode WebP from canvas.', 'error');
+    return;
+  }
+
+  pauseVideoSelectionPreview();
+  isWebpExporting.value = true;
+  webpExportProgress.value = 0;
+
+  try {
+    const { start, duration, fps, frameCount, delay } = getVideoExportFrameMetrics();
+    const quality = Math.max(0.1, Math.min(1, videoWebpQuality.value || 1));
+    const frames: Array<{ data: Uint8Array; duration: number }> = [];
+    let outputWidth = dropZoneWidth.value || 800;
+    let outputHeight = dropZoneHeight.value || 600;
+
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+      const frameTime = Math.min(start + frameIndex / fps, start + duration);
+      const canvas = await renderVideoExportFrame(video, frameTime);
+      outputWidth = canvas.width;
+      outputHeight = canvas.height;
+      const blob = await canvasToBlob(canvas, 'image/webp', quality);
+      frames.push({
+        data: await extractWebpFrameChunks(blob),
+        duration: delay
+      });
+      webpExportProgress.value = Math.round(((frameIndex + 1) / frameCount) * 100);
+      await waitForIdleFrame();
+    }
+
+    const blob = createAnimatedWebpBlob(frames, outputWidth, outputHeight);
+    downloadBlob(blob, getWebpExportFileName());
+    trackEvent('export_image', {
+      export_format: 'webp',
+      frame_count: frameCount,
+      fps,
+      webp_quality: Number(quality.toFixed(2)),
+      trim_duration_seconds: Number(duration.toFixed(2)),
+      ...getAnalyticsContext()
+    });
+    void recordImageExport('download');
+    recordReviewPromptExport();
+    showEditorNotice('Exported the animated WebP successfully.', 'success');
+    openSharePrompt('export');
+  } catch (error) {
+    reportError('Unable to export the animated WebP right now.', error);
+  } finally {
+    isWebpExporting.value = false;
   }
 };
 
@@ -3488,9 +3857,13 @@ const resetSession = () => {
   videoTrimPreviewEdge.value = 'start';
   isVideoSelectionPlaying.value = false;
   videoMinimapPreviewSrc.value = null;
+  videoControlsDetached.value = false;
   videoExportFps.value = 24;
-  videoExportQuality.value = 160;
+  videoExportQuality.value = 256;
+  videoGifQualityMode.value = 'detailed';
+  videoWebpQuality.value = 1;
   gifExportProgress.value = 0;
+  webpExportProgress.value = 0;
   imageTransform.x = 0;
   imageTransform.y = 0;
   imageTransform.scale = 1;
@@ -4134,6 +4507,7 @@ onUnmounted(() => {
   if (videoSceneEffectPreviewAnimationFrame !== null) {
     window.cancelAnimationFrame(videoSceneEffectPreviewAnimationFrame);
   }
+  stopVideoControlsDrag();
   disposeCanvasInteraction();
   disposeImageOverlayRuntime();
   window.removeEventListener('beforeunload', handleBeforeUnload);
@@ -5959,24 +6333,37 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               @pointerdown="handleImageMouseDown"
               @dblclick="enableImageDragFromCanvas"
             ></video>
-            <Teleport to="body" :disabled="!shouldFloatVideoControls">
+            <Teleport to="body" :disabled="!shouldTeleportVideoControls">
               <div
                 v-if="droppedImageSrc && droppedMediaType === 'video'"
                 :class="[
                   'video-trim-panel',
-                  `video-trim-panel-${videoControlsPlacement}`,
+                  !videoControlsDetached ? `video-trim-panel-${videoControlsPlacement}` : 'video-trim-panel-detached',
                   {
                     'video-trim-panel-collapsed': videoControlsCollapsed,
-                    'video-trim-panel-floating': shouldFloatVideoControls
+                    'video-trim-panel-floating': shouldFloatVideoControls && !videoControlsDetached,
+                    'video-trim-panel-free': videoControlsDetached
                   }
                 ]"
+                :style="videoControlsPanelStyle"
                 @pointerdown.stop
                 @wheel.stop
               >
-              <div class="video-trim-panel-header">
+              <div class="video-trim-panel-header" @pointerdown="startVideoControlsDrag">
                 <span>{{ videoTrimLabel }}</span>
                 <div class="video-trim-panel-header-actions">
                   <span>{{ estimatedGifFrameCount }} frames</span>
+                  <v-tooltip v-if="videoControlsDetached" text="Re-anchor video controls" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="x-small"
+                        variant="text"
+                        icon="mdi-anchor"
+                        @click="reanchorVideoControls"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
                   <v-tooltip :text="videoControlsPlacementLabel" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn
@@ -5996,8 +6383,21 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                         variant="text"
                         icon="mdi-file-gif-box"
                         :loading="isGifExporting"
-                        :disabled="isGifExporting"
+                        :disabled="isGifExporting || isWebpExporting"
                         @click="exportGif"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip v-if="videoControlsCollapsed" text="Export selected range as animated WebP" location="top">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="x-small"
+                        variant="text"
+                        icon="mdi-file-image-outline"
+                        :loading="isWebpExporting"
+                        :disabled="isGifExporting || isWebpExporting"
+                        @click="exportWebp"
                       ></v-btn>
                     </template>
                   </v-tooltip>
@@ -6088,6 +6488,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 <v-text-field
                   v-model.number="videoExportFps"
                   label="FPS"
+                  class="video-fps-field"
                   type="number"
                   min="1"
                   max="60"
@@ -6099,9 +6500,34 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 <v-text-field
                   v-model.number="videoExportQuality"
                   label="Colors"
+                  class="video-colors-field"
                   type="number"
                   min="16"
                   max="256"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                ></v-text-field>
+                <v-select
+                  v-model="videoGifQualityMode"
+                  :items="videoGifQualityModes"
+                  label="GIF Mode"
+                  class="video-gif-mode-field"
+                  :menu-props="{ location: 'top', maxHeight: 240, zIndex: 3600 }"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                ></v-select>
+                <v-text-field
+                  v-model.number="videoWebpQuality"
+                  label="WebP"
+                  class="video-webp-quality-field"
+                  type="number"
+                  min="0.1"
+                  max="1"
+                  step="0.01"
                   density="compact"
                   hide-details
                   variant="solo-filled"
@@ -6111,13 +6537,29 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   <template v-slot:activator="{ props }">
                     <v-btn
                       v-bind="props"
+                      class="video-export-button video-gif-export-button"
                       color="primary"
                       prepend-icon="mdi-file-gif-box"
                       :loading="isGifExporting"
-                      :disabled="isGifExporting"
+                      :disabled="isGifExporting || isWebpExporting"
                       @click="exportGif"
                     >
                       {{ isGifExporting ? `${gifExportProgress}%` : 'GIF' }}
+                    </v-btn>
+                  </template>
+                </v-tooltip>
+                <v-tooltip text="Export selected range as animated WebP" location="top">
+                  <template v-slot:activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      class="video-export-button video-webp-export-button"
+                      color="secondary"
+                      prepend-icon="mdi-file-image-outline"
+                      :loading="isWebpExporting"
+                      :disabled="isGifExporting || isWebpExporting"
+                      @click="exportWebp"
+                    >
+                      {{ isWebpExporting ? `${webpExportProgress}%` : 'WebP' }}
                     </v-btn>
                   </template>
                 </v-tooltip>
@@ -6425,9 +6867,24 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   width: min(720px, calc(100vw - 32px)) !important;
   max-height: min(52vh, 360px);
   overflow-y: auto;
+  overflow-x: hidden;
   transform: translateX(-50%);
   z-index: 2600;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+}
+
+.video-trim-panel-free {
+  position: fixed;
+  width: min(720px, calc(100vw - 32px)) !important;
+  max-height: min(52vh, 360px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 2600;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+}
+
+.video-trim-panel-free.video-trim-panel-collapsed {
+  width: min(420px, calc(100vw - 32px)) !important;
 }
 
 .video-trim-panel-floating.video-trim-panel-bottom {
@@ -6443,8 +6900,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 }
 
 .video-trim-panel-header,
-.video-timeline-window-row,
-.video-export-controls {
+.video-timeline-window-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6456,6 +6912,12 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   font-size: 12px;
   line-height: 1.3;
   color: rgba(248, 250, 252, 0.86);
+  cursor: grab;
+  user-select: none;
+}
+
+.video-trim-panel-header:active {
+  cursor: grabbing;
 }
 
 .video-trim-panel-header-actions {
@@ -6493,12 +6955,53 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   margin-top: -6px;
 }
 
+.video-export-controls {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 72px 82px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
 .video-current-time {
-  min-width: 160px;
+  min-width: 0;
+}
+
+.video-export-controls > * {
+  min-width: 0;
 }
 
 .video-export-controls :deep(.v-field) {
-  width: 88px;
+  width: 100%;
+}
+
+.video-gif-mode-field {
+  grid-column: 1 / span 2;
+}
+
+.video-webp-quality-field {
+  grid-column: 3;
+}
+
+.video-gif-export-button {
+  grid-column: 4;
+}
+
+.video-webp-export-button {
+  grid-column: 1 / span 4;
+}
+
+.video-export-button {
+  width: 100%;
+  min-width: 0;
+}
+
+.video-export-button :deep(.v-btn__content) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 720px) {
@@ -6508,11 +7011,27 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   }
 
   .video-export-controls {
-    flex-wrap: wrap;
+    grid-template-columns: 40px minmax(0, 1fr) 72px 82px;
+  }
+
+  .video-gif-mode-field {
+    grid-column: 1 / span 2;
+  }
+
+  .video-webp-quality-field {
+    grid-column: 3;
+  }
+
+  .video-gif-export-button {
+    grid-column: 4;
+  }
+
+  .video-webp-export-button {
+    grid-column: 1 / span 4;
   }
 
   .video-current-time {
-    min-width: 100%;
+    min-width: 0;
   }
 }
 

@@ -17,13 +17,14 @@ const { trackEvent } = useAnalytics();
 const changelog = [
     {
         version: 'v2.1.0-beta',
-        date: 'MAY-19-2026',
+        date: 'MAY-20-2026',
         changes: [
             {
                 type: 'new',
                 items: [
                     'Added video import support so users can drag in browser-supported video files and edit them with the same canvas tools used for screenshots',
                     'Added animated GIF export with selectable trim ranges, FPS control up to 60 FPS, color-count tuning, and local browser-side encoding',
+                    'Added animated WebP export for higher-fidelity video clips with smaller modern-format files',
                     'Added video selection playback that loops like the final GIF preview, including live scrubbing and current-frame preview while adjusting trim handles'
                 ]
             },
@@ -31,7 +32,10 @@ const changelog = [
                 type: 'improved',
                 items: [
                     'Added zoomable video trim controls with selection focus, pan, full-video reset, and usable handling for long clips with very short GIF selections',
-                    'Improved video editing ergonomics with collapsible controls, top/bottom placement, floating controls for narrow canvases, and GIF export access while collapsed',
+                    'Added GIF quality modes for stable global palettes, more detailed sampled palettes, and crisp per-frame palettes',
+                    'Improved video editing ergonomics with collapsible controls, dockable top/bottom placement, draggable free-floating controls, and export access while collapsed',
+                    'Improved small-canvas usability by moving narrow video controls outside the clipped canvas area and avoiding horizontal scrolling',
+                    'Improved WebP export defaults by starting at maximum quality while keeping the quality control adjustable',
                     'Updated the Navigator to support video sources by showing a live current-frame thumbnail instead of treating the video file as a static image'
                 ]
             },
@@ -40,7 +44,8 @@ const changelog = [
                 items: [
                     'Fixed video drag-and-drop detection for files whose browser MIME type is missing or incomplete by falling back to common video extensions',
                     'Fixed end-trim handle preview flicker so dragging the end point consistently previews the included final frame',
-                    'Fixed CCTV live preview on video sources by refreshing scene-effect previews during playback and scrubbing'
+                    'Fixed CCTV live preview on video sources by refreshing scene-effect previews during playback and scrubbing',
+                    'Fixed floating video controls being clipped by the footer, trapped on a horizontal axis, or obscuring their GIF mode dropdown'
                 ]
             }
         ]
