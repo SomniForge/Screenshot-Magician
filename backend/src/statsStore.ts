@@ -128,6 +128,11 @@ const parseDate = (value?: string) => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
+const replaceContents = <T>(target: T[], source: readonly T[]) => {
+  target.length = 0;
+  for (const item of source) target.push(item);
+};
+
 export class StatsStore {
   private readonly visitorIds = new Set<string>();
   private readonly exporterVisitorIds = new Set<string>();
@@ -147,8 +152,11 @@ export class StatsStore {
     this.visits = persisted.totals.visits;
     this.imagesExported = persisted.totals.imagesExported;
     this.updatedAt = persisted.updatedAt;
-    this.events.splice(0, this.events.length, ...(persisted.events ?? []));
-    this.testimonials.splice(0, this.testimonials.length, ...persistedTestimonials.submissions);
+    // Don't spread into splice(): spreading passes every element as a separate call
+    // argument, which overflows the stack once the persisted log grows large
+    // (crashed at ~263k events). Replace contents with a plain loop instead.
+    replaceContents(this.events, persisted.events ?? []);
+    replaceContents(this.testimonials, persistedTestimonials.submissions);
   }
 
   registerSession(sessionId: string, visitorId: string, currentPath: string) {
