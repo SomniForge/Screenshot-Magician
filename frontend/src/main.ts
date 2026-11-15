@@ -9,14 +9,13 @@ import App from './App.vue'
 import router from './router'
 import { i18n, initLocale } from './i18n'
 
-const gtag = createGtag({
-    tagId: "G-5692SEBW21"
-})
+// Override with VITE_GA_ID at build time; an empty value (used by staging) disables Google Analytics.
+const gaTagId = (import.meta.env.VITE_GA_ID ?? 'G-5692SEBW21').trim()
 
 const app = createApp(App)
 
 app.use(i18n)
-app.use(gtag)
+if (gaTagId) app.use(createGtag({ tagId: gaTagId }))
 app.use(vuetify)
 app.use(createPinia())
 app.use(router)

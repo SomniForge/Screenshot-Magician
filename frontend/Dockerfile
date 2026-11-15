@@ -7,6 +7,9 @@ RUN npm ci
 COPY . .
 ARG VITE_KOFI_URL
 ENV VITE_KOFI_URL=$VITE_KOFI_URL
+# Google Analytics tag; leave unset for production's default, set to "" to disable (staging).
+ARG VITE_GA_ID=G-5692SEBW21
+ENV VITE_GA_ID=$VITE_GA_ID
 RUN npm run build
 
 FROM nginx:stable-alpine
