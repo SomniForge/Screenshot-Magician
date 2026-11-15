@@ -11,12 +11,42 @@ defineOptions({
 
 const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
-const version = 'v2.1.0-beta';
+const version = 'v2.2.0-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
 
 const changelog = [
+    {
+        version: 'v2.2.0-beta',
+        date: 'NOV-14-2026',
+        changes: [
+            {
+                type: 'new',
+                items: [
+                    'Added language support: the whole site is now available in English, Spanish, French, German, Portuguese (Brazil) and Turkish',
+                    'The site picks your language automatically from your browser settings, and you can change it any time from the language button in the side menu or in editor Settings',
+                    'Translations are new; if you spot a mistake, let us know so it can be fixed'
+                ]
+            },
+            {
+                type: 'improved',
+                items: [
+                    'Rebuilt the editor toolbar so it fits at any window size: on narrower screens Character and Canvas settings move into dropdowns, and on small screens buttons switch to icons with tooltips and less-used actions move into a "More" menu',
+                    'The side menu now slides over the editor when hovered instead of pushing the editor sideways',
+                    'Side panels keep usable widths on smaller screens, and the censored selections list now scrolls instead of squeezing the chat editor',
+                    'Made the "Leave a review" button on the home page easier to read'
+                ]
+            },
+            {
+                type: 'fixed',
+                items: [
+                    'Fixed toolbar buttons overlapping or being cut off at resolutions below 1920x1080',
+                    'Fixed the live community stats on the home page failing to load'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.1.0-beta',
         date: 'MAY-20-2026',
