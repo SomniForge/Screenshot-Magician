@@ -5,7 +5,7 @@
 // will refuse to build if a key is missing or misspelled), then add one entry to
 // SUPPORTED_LOCALES and LOCALE_LOADERS below.
 import { createI18n } from 'vue-i18n';
-import { de as vuetifyDe, en as vuetifyEn, es as vuetifyEs, fr as vuetifyFr, pt as vuetifyPt } from 'vuetify/locale';
+import { de as vuetifyDe, en as vuetifyEn, es as vuetifyEs, fr as vuetifyFr, pt as vuetifyPt, tr as vuetifyTr } from 'vuetify/locale';
 import en, { type Messages } from './locales/en';
 
 export const SUPPORTED_LOCALES = [
@@ -13,7 +13,8 @@ export const SUPPORTED_LOCALES = [
   { code: 'es', name: 'Español' },
   { code: 'fr', name: 'Français' },
   { code: 'de', name: 'Deutsch' },
-  { code: 'pt-BR', name: 'Português (Brasil)' }
+  { code: 'pt-BR', name: 'Português (Brasil)' },
+  { code: 'tr', name: 'Türkçe' }
 ] as const;
 
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]['code'];
@@ -22,7 +23,8 @@ const LOCALE_LOADERS: Record<Exclude<AppLocale, 'en'>, () => Promise<{ default: 
   es: () => import('./locales/es'),
   fr: () => import('./locales/fr'),
   de: () => import('./locales/de'),
-  'pt-BR': () => import('./locales/pt-BR')
+  'pt-BR': () => import('./locales/pt-BR'),
+  tr: () => import('./locales/tr')
 };
 
 // Vuetify's own component strings (pagination, "No data", close labels, ...).
@@ -31,7 +33,8 @@ const VUETIFY_MESSAGES: Record<AppLocale, unknown> = {
   es: vuetifyEs,
   fr: vuetifyFr,
   de: vuetifyDe,
-  'pt-BR': vuetifyPt
+  'pt-BR': vuetifyPt,
+  tr: vuetifyTr
 };
 
 const STORAGE_KEY = 'ssmagLocale';
