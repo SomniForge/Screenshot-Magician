@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { AnalyticsParams } from '@/composables/useAnalytics';
+import { t } from '@/i18n';
 import { deleteStoredProject, listStoredProjects, loadStoredProject, saveStoredProject } from './storage';
 import type { PendingEditorAction, ProjectRecord, SaveProjectOptions } from './types';
 
@@ -67,7 +68,7 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
       const projects = await listStoredProjects();
       projectRecords.value = projects.map(({ id, name, createdAt, updatedAt }) => ({ id, name, createdAt, updatedAt }));
     } catch (error) {
-      reportError('Unable to load your saved projects right now.', error);
+      reportError(t('notices.projectsLoadFailed'), error);
     } finally {
       isProjectsLoading.value = false;
     }
@@ -106,7 +107,7 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
       closePendingEditorAction();
       showProjectsDialog.value = false;
     } catch (error) {
-      reportError('Unable to open that project right now.', error);
+      reportError(t('notices.projectOpenFailed'), error);
     }
   };
 
@@ -193,8 +194,8 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
       autosaveState.value = autosave ? 'error' : autosaveState.value;
       reportError(
         autosave
-          ? 'Autosave failed. Try saving the project again.'
-          : 'Unable to save this project right now.',
+          ? t('notices.autosaveFailed')
+          : t('notices.projectSaveFailed'),
         error
       );
       return false;
@@ -205,7 +206,7 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
     if (!pendingEditorAction.value) return;
 
     if (!currentProjectId.value) {
-      pendingProjectName.value = currentProjectName.value || `Project ${projectRecords.value.length + 1}`;
+      pendingProjectName.value = currentProjectName.value || t('project.defaultName', { n: projectRecords.value.length + 1 });
       showUnsavedChangesDialog.value = false;
       showSaveProjectDialog.value = true;
       return;
@@ -231,7 +232,7 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
   };
 
   const promptSaveProject = () => {
-    pendingProjectName.value = currentProjectName.value || `Project ${projectRecords.value.length + 1}`;
+    pendingProjectName.value = currentProjectName.value || t('project.defaultName', { n: projectRecords.value.length + 1 });
     showSaveProjectDialog.value = true;
   };
 
@@ -254,7 +255,7 @@ export const useMagicianProjects = (options: UseMagicianProjectsOptions) => {
       }
       await refreshProjectList();
     } catch (error) {
-      reportError('Unable to delete that project right now.', error);
+      reportError(t('notices.projectDeleteFailed'), error);
     }
   };
 

@@ -1,55 +1,30 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { contributionUrl } from '@/config/contributions';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { useLiveStatsSummary } from '@/composables/useLiveStats';
 import { useTestimonials } from '@/composables/useTestimonials';
 
+const { t, locale } = useI18n();
+
+const formatNumber = (value: number) => value.toLocaleString(locale.value);
+
+// Text lives in src/i18n/locales/*.ts under home.*; these lists only hold ids, icons and data.
 const features = [
-  {
-    icon: 'mdi-clock-fast',
-    title: 'Save Hours',
-    description: 'What takes minutes in Photoshop takes 30 seconds here. No more complex layers or tools.'
-  },
-  {
-    icon: 'mdi-message-text',
-    title: 'Instant Chat Styling',
-    description: 'Automatic GTA World chat color detection and formatting. No more manual color picking.'
-  },
-  {
-    icon: 'mdi-gesture',
-    title: 'One-Click Actions',
-    description: 'Censoring, positioning, and scaling with simple clicks and drags. No more masking or complex tools.'
-  },
-  {
-    icon: 'mdi-export',
-    title: 'Quick Export',
-    description: 'Export perfect screenshots in seconds. No more saving multiple files or format conversions.'
-  }
+  { id: 'saveHours', icon: 'mdi-clock-fast' },
+  { id: 'chatStyling', icon: 'mdi-message-text' },
+  { id: 'oneClick', icon: 'mdi-gesture' },
+  { id: 'quickExport', icon: 'mdi-export' }
 ];
 
+// Durations are [min, max] minutes for Photoshop and seconds for Screenshot Magician.
 const timeComparison = [
-  {
-    action: 'Import & Position',
-    photoshop: '3-5 min',
-    magician: '10 sec'
-  },
-  {
-    action: 'Format Chat',
-    photoshop: '5-10 min',
-    magician: '5 sec'
-  },
-  {
-    action: 'Censor Content',
-    photoshop: '2-3 min',
-    magician: '5 sec'
-  },
-  {
-    action: 'Export',
-    photoshop: '1-2 min',
-    magician: '2 sec'
-  }
+  { id: 'importPosition', photoshop: [3, 5], magician: 10 },
+  { id: 'formatChat', photoshop: [5, 10], magician: 5 },
+  { id: 'censor', photoshop: [2, 3], magician: 5 },
+  { id: 'export', photoshop: [1, 2], magician: 2 }
 ];
 
 const reviewForm = reactive({
@@ -73,47 +48,15 @@ const {
 } = useTestimonials();
 
 const liveStatCards = [
-  {
-    title: 'All-Time Unique Users',
-    value: () => summary.value.uniqueUsers,
-    icon: 'mdi-account-group',
-    tone: 'primary',
-    caption: 'Unique browser visitors seen by the app'
-  },
-  {
-    title: 'Images Exported',
-    value: () => summary.value.imagesExported,
-    icon: 'mdi-image-multiple',
-    tone: 'success',
-    caption: 'Successful PNG exports recorded from the editor'
-  },
-  {
-    title: 'Active Right Now',
-    value: () => summary.value.activeUsers,
-    icon: 'mdi-access-point',
-    tone: 'info',
-    caption: 'Visitors active within the last two minutes'
-  },
-  {
-    title: 'Unique Exporters',
-    value: () => summary.value.uniqueExporters,
-    icon: 'mdi-tray-arrow-up',
-    tone: 'warning',
-    caption: 'Visitors who have exported at least one image'
-  }
+  { id: 'uniqueUsers', value: () => summary.value.uniqueUsers, icon: 'mdi-account-group', tone: 'primary' },
+  { id: 'imagesExported', value: () => summary.value.imagesExported, icon: 'mdi-image-multiple', tone: 'success' },
+  { id: 'activeNow', value: () => summary.value.activeUsers, icon: 'mdi-access-point', tone: 'info' },
+  { id: 'uniqueExporters', value: () => summary.value.uniqueExporters, icon: 'mdi-tray-arrow-up', tone: 'warning' }
 ];
 
 const interestingStatCards = [
-  {
-    title: 'Total Visits',
-    value: () => summary.value.totalVisits,
-    detail: 'Every tracked app session start'
-  },
-  {
-    title: 'Avg Exports / User',
-    value: () => summary.value.averageExportsPerUser,
-    detail: 'Images exported divided by unique users'
-  }
+  { id: 'totalVisits', value: () => summary.value.totalVisits },
+  { id: 'avgExports', value: () => summary.value.averageExportsPerUser }
 ];
 
 const testimonialCards = computed(() => testimonials.value.slice(0, 6));
@@ -136,10 +79,10 @@ const canSubmitReview = computed(() =>
 const formatRelativeDate = (isoString: string) => {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
-    return 'Recently';
+    return t('home.reviews.recently');
   }
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale.value, {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
@@ -156,30 +99,30 @@ const getTestimonialInitials = (name: string) => name
 const trustStripItems = computed(() => [
   {
     icon: 'mdi-star-circle-outline',
-    label: 'Average Review',
-    value: testimonialCards.value.length > 0 ? `${averageReviewRating.value.toFixed(1)}/5` : 'New'
+    label: t('home.trust.averageReview'),
+    value: testimonialCards.value.length > 0 ? `${averageReviewRating.value.toLocaleString(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5` : t('home.trust.new')
   },
   {
     icon: 'mdi-comment-quote-outline',
-    label: 'Community Reviews',
-    value: testimonials.value.length > 0 ? testimonials.value.length.toLocaleString() : 'Be first'
+    label: t('home.trust.communityReviews'),
+    value: testimonials.value.length > 0 ? formatNumber(testimonials.value.length) : t('home.trust.beFirst')
   },
   {
     icon: 'mdi-image-multiple-outline',
-    label: 'Images Exported',
-    value: summary.value.imagesExported.toLocaleString()
+    label: t('home.trust.imagesExported'),
+    value: formatNumber(summary.value.imagesExported)
   }
 ]);
 
 const submitReview = async () => {
   if (!canSubmitReview.value) {
     reviewAlertTone.value = 'info';
-    reviewAlertText.value = 'Add your username and a short review so others know what helped.';
+    reviewAlertText.value = t('home.reviewForm.incomplete');
     return;
   }
 
   try {
-    const submission = await submitTestimonial({
+    await submitTestimonial({
       name: reviewForm.name.trim(),
       quote: reviewForm.quote.trim(),
       rating: reviewForm.rating
@@ -189,12 +132,13 @@ const submitReview = async () => {
     reviewForm.quote = '';
     reviewForm.rating = 5;
     reviewAlertTone.value = 'success';
-    reviewAlertText.value = submission.message || 'Thanks for the review. It has been submitted for approval.';
+    // The backend's confirmation text is English-only, so show our own translated message.
+    reviewAlertText.value = t('home.reviewForm.submitted');
   } catch (error) {
     reviewAlertTone.value = 'error';
     reviewAlertText.value = error instanceof Error
       ? error.message
-      : 'We could not save your review right now.';
+      : t('home.reviewForm.failed');
   }
 };
 
@@ -236,15 +180,14 @@ watch(() => route.hash, (hash) => {
         <v-row align="center" justify="center">
           <v-col cols="12" class="text-center hero-copy-column">
             <h1 class="text-h2 font-weight-bold mb-6">
-              Screenshot
-              <span class="gradient-text">Magician</span>
+              {{ t('home.hero.titleStart') }}
+              <span class="gradient-text">{{ t('home.hero.titleAccent') }}</span>
             </h1>
             <p class="text-h6 text-medium-emphasis mb-4">
-              Transform your screenshots into perfect compositions with our powerful editing suite.
-              Designed specifically for GTA World.
+              {{ t('home.hero.lead') }}
             </p>
             <p class="text-h5 gradient-text mb-8">
-              Replace Photoshop. Save Time. Get Better Results.
+              {{ t('home.hero.tagline') }}
             </p>
             <div class="hero-actions">
               <router-link to="/ssmag" style="text-decoration: none;">
@@ -253,7 +196,7 @@ watch(() => route.hash, (hash) => {
                   color="primary"
                   class="px-8 text-uppercase"
                 >
-                  Get Started
+                  {{ t('home.hero.getStarted') }}
                   <v-icon end icon="mdi-arrow-right" class="ml-2"></v-icon>
                 </v-btn>
               </router-link>
@@ -261,16 +204,17 @@ watch(() => route.hash, (hash) => {
                 <v-btn
                   size="x-large"
                   variant="tonal"
+                  color="primary"
                   class="px-8 text-uppercase"
                 >
-                  Leave a Review
+                  {{ t('home.hero.leaveReview') }}
                   <v-icon end icon="mdi-star-outline" class="ml-2"></v-icon>
                 </v-btn>
               </a>
             </div>
             <div class="hero-scroll-cue mt-8">
               <a href="#reviews" class="hero-scroll-link">
-                <span>See reviews and stats</span>
+                <span>{{ t('home.hero.seeReviews') }}</span>
                 <v-icon icon="mdi-chevron-down"></v-icon>
               </a>
             </div>
@@ -311,22 +255,22 @@ watch(() => route.hash, (hash) => {
                   </v-avatar>
                 </template>
                 <v-card-title class="d-flex align-center flex-wrap ga-2">
-                  <span>What users are saying</span>
+                  <span>{{ t('home.featured.title') }}</span>
                   <span class="text-body-2 text-medium-emphasis">
-                    {{ averageReviewRating.toFixed(1) }}/5 average rating
+                    {{ t('home.featured.averageRating', { rating: averageReviewRating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) }}
                   </span>
                 </v-card-title>
                 <v-card-subtitle>
-                  Featured review from {{ featuredTestimonial.name }}
+                  {{ t('home.featured.from', { name: featuredTestimonial.name }) }}
                 </v-card-subtitle>
                 <template #append>
                   <v-btn variant="text" color="primary" href="#reviews">
-                    Read More Reviews
+                    {{ t('home.featured.readMore') }}
                   </v-btn>
                 </template>
               </v-card-item>
               <v-card-text>
-                <div class="testimonial-stars mb-3" :aria-label="`${featuredTestimonial.rating} out of 5 stars`">
+                <div class="testimonial-stars mb-3" :aria-label="t('home.reviews.starsAria', { n: featuredTestimonial.rating })">
                   <v-icon
                     v-for="star in 5"
                     :key="`featured-${star}`"
@@ -346,14 +290,14 @@ watch(() => route.hash, (hash) => {
       <v-container class="home-shell home-shell--wide pt-6 pb-14">
         <v-row>
           <v-col cols="12" class="text-center mb-12">
-            <h2 class="text-h4 font-weight-bold mb-3">Why Switch?</h2>
-            <p class="text-medium-emphasis">Everything you need, nothing you don't</p>
+            <h2 class="text-h4 font-weight-bold mb-3">{{ t('home.features.title') }}</h2>
+            <p class="text-medium-emphasis">{{ t('home.features.subtitle') }}</p>
           </v-col>
         </v-row>
         <v-row>
           <v-col
             v-for="feature in features"
-            :key="feature.title"
+            :key="feature.id"
             cols="12"
             sm="6"
             md="3"
@@ -363,7 +307,7 @@ watch(() => route.hash, (hash) => {
                 v-bind="props"
                 :elevation="isHovering ? 8 : 2"
                 :class="['feature-card', { 'on-hover': isHovering }]"
-                height="220"
+                min-height="220"
               >
                 <v-card-item>
                   <v-icon
@@ -371,9 +315,9 @@ watch(() => route.hash, (hash) => {
                     size="48"
                     class="mb-4 gradient-icon"
                   ></v-icon>
-                  <v-card-title class="text-h6 mb-2">{{ feature.title }}</v-card-title>
+                  <v-card-title class="text-h6 mb-2 text-wrap">{{ t(`home.features.items.${feature.id}.title`) }}</v-card-title>
                   <v-card-text class="text-medium-emphasis">
-                    {{ feature.description }}
+                    {{ t(`home.features.items.${feature.id}.description`) }}
                   </v-card-text>
                 </v-card-item>
               </v-card>
@@ -387,19 +331,19 @@ watch(() => route.hash, (hash) => {
       <v-container class="py-14">
         <v-row align="end" class="mb-6">
           <v-col cols="12" md="7">
-            <h2 class="text-h4 font-weight-bold mb-3">Community Reviews</h2>
+            <h2 class="text-h4 font-weight-bold mb-3">{{ t('home.reviews.title') }}</h2>
             <p class="text-medium-emphasis mb-0">
-              Quick testimonials from people actually using Screenshot Magician for forum-ready screenshots.
+              {{ t('home.reviews.subtitle') }}
             </p>
           </v-col>
           <v-col cols="12" md="5" class="text-md-right">
             <div class="review-summary-chip">
               <v-icon icon="mdi-star" class="mr-2"></v-icon>
               <span v-if="testimonialCards.length > 0">
-                {{ averageReviewRating.toFixed(1) }}/5 from {{ testimonials.length }} review{{ testimonials.length === 1 ? '' : 's' }}
+                {{ t('home.reviews.summary', { rating: averageReviewRating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), n: testimonials.length }, testimonials.length) }}
               </span>
               <span v-else>
-                Be the first to leave a review
+                {{ t('home.reviews.beFirst') }}
               </span>
             </div>
           </v-col>
@@ -408,7 +352,7 @@ watch(() => route.hash, (hash) => {
         <v-row class="ga-md-0 ga-6">
           <v-col cols="12" md="7">
             <div v-if="isLoadingTestimonials" class="text-medium-emphasis">
-              Loading reviews...
+              {{ t('home.reviews.loading') }}
             </div>
             <v-row v-else-if="testimonialCards.length > 0">
               <v-col
@@ -432,7 +376,7 @@ watch(() => route.hash, (hash) => {
                     </template>
                   </v-card-item>
                   <v-card-text>
-                    <div class="testimonial-stars mb-3" :aria-label="`${testimonial.rating} out of 5 stars`">
+                    <div class="testimonial-stars mb-3" :aria-label="t('home.reviews.starsAria', { n: testimonial.rating })">
                       <v-icon
                         v-for="star in 5"
                         :key="`${testimonial.id}-${star}`"
@@ -447,7 +391,7 @@ watch(() => route.hash, (hash) => {
             </v-row>
             <v-card v-else class="testimonial-empty-card" rounded="xl">
               <v-card-text class="text-medium-emphasis">
-                No testimonials yet. Leave the first review and help new users feel confident trying the editor.
+                {{ t('home.reviews.empty') }}
               </v-card-text>
             </v-card>
 
@@ -456,29 +400,29 @@ watch(() => route.hash, (hash) => {
               class="mt-4"
               type="warning"
               variant="tonal"
-              title="Reviews unavailable"
-              text="The testimonial feed needs the backend running to load and accept reviews."
+              :title="t('home.reviews.unavailableTitle')"
+              :text="t('home.reviews.unavailableText')"
             />
           </v-col>
 
           <v-col id="leave-review" cols="12" md="5">
             <v-card class="review-form-card" rounded="xl">
               <v-card-item>
-                <v-card-title class="text-h5">Leave a Quick Review</v-card-title>
+                <v-card-title class="text-h5 text-wrap">{{ t('home.reviewForm.title') }}</v-card-title>
                 <v-card-subtitle>
-                  A short note here goes into the approval queue before it appears on the home page.
+                  {{ t('home.reviewForm.subtitle') }}
                 </v-card-subtitle>
               </v-card-item>
               <v-card-text>
                 <v-text-field
                   v-model="reviewForm.name"
-                  label="Username"
+                  :label="t('home.reviewForm.username')"
                   variant="outlined"
                   density="comfortable"
                   maxlength="40"
                   counter
                 ></v-text-field>
-                <div class="text-subtitle-2 mb-2">Rating</div>
+                <div class="text-subtitle-2 mb-2">{{ t('home.reviewForm.rating') }}</div>
                 <v-rating
                   v-model="reviewForm.rating"
                   color="amber"
@@ -490,7 +434,7 @@ watch(() => route.hash, (hash) => {
                 ></v-rating>
                 <v-textarea
                   v-model="reviewForm.quote"
-                  label="What made Screenshot Magician useful for you?"
+                  :label="t('home.reviewForm.quoteLabel')"
                   variant="outlined"
                   rows="5"
                   auto-grow
@@ -498,7 +442,7 @@ watch(() => route.hash, (hash) => {
                   counter
                 ></v-textarea>
                 <div class="text-caption text-medium-emphasis">
-                  Keep it short, specific, and useful. Approved reviews are shown on the home page.
+                  {{ t('home.reviewForm.hint') }}
                 </div>
                 <v-alert
                   v-if="reviewAlertText"
@@ -517,7 +461,7 @@ watch(() => route.hash, (hash) => {
                   :disabled="!canSubmitReview || isSubmittingTestimonial"
                   @click="submitReview"
                 >
-                  Submit Review
+                  {{ t('home.reviewForm.submit') }}
                 </v-btn>
               </v-card-actions>
             </v-card>
@@ -530,14 +474,14 @@ watch(() => route.hash, (hash) => {
       <v-container class="py-14">
         <v-row align="end" class="mb-6">
           <v-col cols="12" md="8">
-            <h2 class="text-h4 font-weight-bold mb-3">Live Community Tracker</h2>
+            <h2 class="text-h4 font-weight-bold mb-3">{{ t('home.stats.title') }}</h2>
             <p class="text-medium-emphasis mb-0">
-              Real usage pulled from the app backend and refreshed automatically.
+              {{ t('home.stats.subtitle') }}
             </p>
           </v-col>
           <v-col cols="12" md="4" class="text-md-right">
             <span class="stats-updated text-medium-emphasis">
-              Updated {{ new Date(lastSummaryRefreshAt).toLocaleTimeString() }}
+              {{ t('home.stats.updated', { time: new Date(lastSummaryRefreshAt).toLocaleTimeString(locale) }) }}
             </span>
           </v-col>
         </v-row>
@@ -545,7 +489,7 @@ watch(() => route.hash, (hash) => {
         <v-row class="mb-6">
           <v-col
             v-for="stat in liveStatCards"
-            :key="stat.title"
+            :key="stat.id"
             cols="12"
             sm="6"
             md="3"
@@ -557,10 +501,10 @@ watch(() => route.hash, (hash) => {
                     <v-icon :icon="stat.icon" />
                   </v-avatar>
                 </template>
-                <v-card-subtitle>{{ stat.title }}</v-card-subtitle>
-                <v-card-title class="text-h4 mt-2">{{ stat.value().toLocaleString() }}</v-card-title>
+                <v-card-subtitle class="text-wrap">{{ t(`home.stats.cards.${stat.id}.title`) }}</v-card-subtitle>
+                <v-card-title class="text-h4 mt-2">{{ formatNumber(stat.value()) }}</v-card-title>
                 <v-card-text class="text-medium-emphasis">
-                  {{ stat.caption }}
+                  {{ t(`home.stats.cards.${stat.id}.caption`) }}
                 </v-card-text>
               </v-card-item>
             </v-card>
@@ -570,16 +514,16 @@ watch(() => route.hash, (hash) => {
         <v-row>
           <v-col
             v-for="stat in interestingStatCards"
-            :key="stat.title"
+            :key="stat.id"
             cols="12"
             md="6"
           >
             <v-card class="stats-card stats-card--compact" rounded="xl">
               <v-card-item>
-                <v-card-subtitle>{{ stat.title }}</v-card-subtitle>
-                <v-card-title class="text-h4 mt-2">{{ stat.value().toLocaleString() }}</v-card-title>
+                <v-card-subtitle class="text-wrap">{{ t(`home.stats.cards.${stat.id}.title`) }}</v-card-subtitle>
+                <v-card-title class="text-h4 mt-2">{{ formatNumber(stat.value()) }}</v-card-title>
                 <v-card-text class="text-medium-emphasis">
-                  {{ stat.detail }}
+                  {{ t(`home.stats.cards.${stat.id}.caption`) }}
                 </v-card-text>
               </v-card-item>
             </v-card>
@@ -591,8 +535,8 @@ watch(() => route.hash, (hash) => {
           class="mt-6"
           type="warning"
           variant="tonal"
-          title="Tracker offline"
-          text="The live tracker needs the backend running to populate these numbers."
+          :title="t('home.stats.offlineTitle')"
+          :text="t('home.stats.offlineText')"
         />
       </v-container>
     </section>
@@ -601,8 +545,8 @@ watch(() => route.hash, (hash) => {
       <v-container class="py-14">
         <v-row>
           <v-col cols="12" class="text-center mb-12">
-            <h2 class="text-h4 font-weight-bold mb-3">Time Saved</h2>
-            <p class="text-medium-emphasis">Complete your edits in seconds, not minutes</p>
+            <h2 class="text-h4 font-weight-bold mb-3">{{ t('home.comparison.title') }}</h2>
+            <p class="text-medium-emphasis">{{ t('home.comparison.subtitle') }}</p>
           </v-col>
         </v-row>
         <v-row justify="center">
@@ -610,21 +554,21 @@ watch(() => route.hash, (hash) => {
             <v-table class="comparison-table">
               <thead>
                 <tr>
-                  <th class="text-left">Action</th>
+                  <th class="text-start">{{ t('home.comparison.action') }}</th>
                   <th class="text-center">Photoshop</th>
-                  <th class="text-center">Screenshot Magician</th>
+                  <th class="text-center">{{ t('common.appName') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in timeComparison" :key="item.action">
-                  <td>{{ item.action }}</td>
-                  <td class="text-center photoshop-time">{{ item.photoshop }}</td>
-                  <td class="text-center magician-time">{{ item.magician }}</td>
+                <tr v-for="item in timeComparison" :key="item.id">
+                  <td>{{ t(`home.comparison.rows.${item.id}`) }}</td>
+                  <td class="text-center photoshop-time">{{ t('home.comparison.minutesRange', { min: item.photoshop[0], max: item.photoshop[1] }) }}</td>
+                  <td class="text-center magician-time">{{ t('home.comparison.seconds', { n: item.magician }) }}</td>
                 </tr>
                 <tr class="total-row">
-                  <td class="text-left font-weight-bold">Total Time</td>
-                  <td class="text-center photoshop-time">11-20 min</td>
-                  <td class="text-center magician-time">22 sec</td>
+                  <td class="text-start font-weight-bold">{{ t('home.comparison.total') }}</td>
+                  <td class="text-center photoshop-time">{{ t('home.comparison.minutesRange', { min: 11, max: 20 }) }}</td>
+                  <td class="text-center magician-time">{{ t('home.comparison.seconds', { n: 22 }) }}</td>
                 </tr>
               </tbody>
             </v-table>
@@ -637,10 +581,10 @@ watch(() => route.hash, (hash) => {
       <v-container class="home-shell home-shell--wide py-10">
         <div class="contribution-panel">
           <div class="contribution-copy">
-            <div class="text-overline contribution-kicker">Optional Support</div>
-            <h2 class="text-h5 font-weight-bold mb-2">Screenshot Magician stays free to use.</h2>
+            <div class="text-overline contribution-kicker">{{ t('home.support.kicker') }}</div>
+            <h2 class="text-h5 font-weight-bold mb-2">{{ t('home.support.title') }}</h2>
             <p class="text-medium-emphasis mb-0">
-              If the editor saves you time and you want to help with hosting or maintenance, Ko-fi is the only financial contribution link. It is completely optional and never expected.
+              {{ t('home.support.body') }}
             </p>
           </div>
           <v-btn
@@ -654,7 +598,7 @@ watch(() => route.hash, (hash) => {
             class="contribution-button"
             @click="trackContributionClick('home')"
           >
-            Support on Ko-fi
+            {{ t('home.support.button') }}
           </v-btn>
         </div>
       </v-container>

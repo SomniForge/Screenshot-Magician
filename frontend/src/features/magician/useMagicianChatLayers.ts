@@ -1,5 +1,6 @@
 import { computed, type ComputedRef, type Ref } from 'vue';
 import type { AnalyticsParams } from '@/composables/useAnalytics';
+import { t } from '@/i18n';
 import { colorMappings } from './chatColors';
 import { DEFAULT_CHAT_LINE_WIDTH } from './constants';
 import { CensorType, type CensoredRegion, type CensoredRegionSummary, type ChatOverlay } from './types';
@@ -391,13 +392,13 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
   const getCensorTypeLabel = (type: CensorType) => {
     switch (type) {
       case CensorType.Invisible:
-        return 'Invisible';
+        return t('censor.invisible');
       case CensorType.BlackBar:
-        return 'Black Bar';
+        return t('censor.blackBar');
       case CensorType.Blur:
-        return 'Blur';
+        return t('censor.blur');
       default:
-        return 'None';
+        return t('censor.none');
     }
   };
 
@@ -414,7 +415,7 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
     const start = Math.max(0, Math.min(lineText.length, region.startOffset));
     const end = Math.max(start, Math.min(lineText.length, region.endOffset));
 
-    return lineText.slice(start, end).trim() || '(Whitespace selection)';
+    return lineText.slice(start, end).trim() || t('censor.whitespaceSelection');
   };
 
   const activeCensoredRegionSummaries = computed<CensoredRegionSummary[]>(() => {
@@ -431,7 +432,7 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
         return {
           ...region,
           id: buildRegionId(region),
-          label: `Line ${region.lineIndex + 1} · ${getCensorTypeLabel(region.type)}`,
+          label: t('chat.censorLabel', { line: region.lineIndex + 1, type: getCensorTypeLabel(region.type) }),
           preview: getRegionPreviewText(activeChatOverlay.value!, region),
           lineText
         };

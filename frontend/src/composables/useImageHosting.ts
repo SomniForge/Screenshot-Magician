@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 export interface UploadedImageResult {
   deleteUrl?: string;
   directUrl: string;
@@ -31,18 +32,18 @@ const getResponseErrorMessage = (payload: ImgBbUploadResponse, status: number) =
   }
 
   if (status === 400) {
-    return 'ImgBB rejected the upload request.';
+    return t('notices.imgbbRejected');
   }
 
   if (status === 401 || status === 403) {
-    return 'The ImgBB API key was rejected.';
+    return t('notices.imgbbKeyRejected');
   }
 
   if (status >= 500) {
-    return 'ImgBB is unavailable right now.';
+    return t('notices.imgbbUnavailable');
   }
 
-  return 'The image host did not accept the upload.';
+  return t('notices.imgbbNotAccepted');
 };
 
 export const uploadImageToImgBb = async (
@@ -50,7 +51,7 @@ export const uploadImageToImgBb = async (
 ): Promise<UploadedImageResult> => {
   const apiKey = options.apiKey.trim();
   if (!apiKey) {
-    throw new Error('Add an ImgBB API key first.');
+    throw new Error(t('notices.imgbbKeyMissing'));
   }
 
   const body = new FormData();
@@ -78,7 +79,7 @@ export const uploadImageToImgBb = async (
 
 export const copyTextToClipboard = async (value: string) => {
   if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-    throw new Error('Clipboard access is not available in this browser.');
+    throw new Error(t('notices.clipboardUnavailable'));
   }
 
   await navigator.clipboard.writeText(value);

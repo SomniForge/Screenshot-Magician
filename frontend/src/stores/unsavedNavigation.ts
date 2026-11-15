@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia';
+import { t } from '@/i18n';
 
-const UNSAVED_NAVIGATION_MESSAGE = 'You have unsaved work that will be lost if you leave this page. Are you sure you want to continue?';
+// Browsers show their own text for the beforeunload prompt; this one is used for in-app navigation.
+const unsavedNavigationMessage = () => t('notices.leaveUnsaved');
 
 export const useUnsavedNavigationStore = defineStore('unsavedNavigation', {
   state: () => ({
@@ -26,10 +28,10 @@ export const useUnsavedNavigationStore = defineStore('unsavedNavigation', {
         return true;
       }
 
-      return window.confirm(UNSAVED_NAVIGATION_MESSAGE);
+      return window.confirm(unsavedNavigationMessage());
     },
     getBeforeUnloadMessage() {
-      return UNSAVED_NAVIGATION_MESSAGE;
+      return unsavedNavigationMessage();
     }
   }
 });

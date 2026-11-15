@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { ColorMapping } from './types';
 
 export const colorMappings: ColorMapping[] = [
@@ -78,30 +79,33 @@ export const colorMappings: ColorMapping[] = [
   }
 ];
 
+// Swatch descriptions are i18n keys under colors.usage.* (see src/i18n/locales/en.ts).
 export const defaultSwatchUsageMap = new Map<string, string[]>([
-  ['rgb(255, 255, 255)', ['Standard chat text', 'Info and alert body text']],
-  ['rgb(0, 0, 0)', ['Black bars and dark masking accents']],
-  ['rgb(214, 207, 140)', ['Radio messages']],
-  ['rgb(251, 247, 36)', ['Cellphone text', 'Car chat', 'Government chat / g)']],
-  ['rgb(241, 241, 241)', ['Normal speech and shouting']],
-  ['rgb(194, 163, 218)', ['Roleplay action lines']],
-  ['rgb(237, 168, 65)', ['Whispers']],
-  ['rgb(86, 214, 75)', ['Money received / paid', 'Payment and phone markers', 'Success messages']],
-  ['rgb(150, 149, 149)', ['Low or lower chat']],
-  ['rgb(255, 0, 195)', ['[!] markers']],
-  ['rgb(27, 124, 222)', ['[INFO] and [ALERT] markers']],
-  ['rgb(22, 106, 189)', ['[GYM] markers']],
-  ['rgb(127, 239, 43)', ['Advertisements']],
-  ['rgb(239, 227, 0)', ['Private messages']],
-  ['rgb(139, 138, 138)', ['Out of character chat']],
-  ['rgb(241, 213, 3)', ['Megaphone']],
-  ['rgb(246, 218, 3)', ['Microphone']],
-  ['rgb(26, 131, 232)', ['Intercom']],
-  ['rgb(240, 0, 0)', ['Character kill text']],
-  ['rgb(56, 150, 243)', ['Character kill marker']]
+  ['rgb(255, 255, 255)', ['standardText', 'infoBody']],
+  ['rgb(0, 0, 0)', ['blackBars']],
+  ['rgb(214, 207, 140)', ['radio']],
+  ['rgb(251, 247, 36)', ['cellphone', 'carChat', 'governmentChat']],
+  ['rgb(241, 241, 241)', ['speech']],
+  ['rgb(194, 163, 218)', ['roleplayAction']],
+  ['rgb(237, 168, 65)', ['whispers']],
+  ['rgb(86, 214, 75)', ['money', 'paymentMarkers', 'success']],
+  ['rgb(150, 149, 149)', ['lowChat']],
+  ['rgb(255, 0, 195)', ['exclamationMarkers']],
+  ['rgb(27, 124, 222)', ['infoMarkers']],
+  ['rgb(22, 106, 189)', ['gymMarkers']],
+  ['rgb(127, 239, 43)', ['advertisements']],
+  ['rgb(239, 227, 0)', ['privateMessages']],
+  ['rgb(139, 138, 138)', ['ooc']],
+  ['rgb(241, 213, 3)', ['megaphone']],
+  ['rgb(246, 218, 3)', ['microphone']],
+  ['rgb(26, 131, 232)', ['intercom']],
+  ['rgb(240, 0, 0)', ['ckText']],
+  ['rgb(56, 150, 243)', ['ckMarker']]
 ]);
 
-export const formatSwatchLabel = (color: string, fallbackLabel = 'Custom swatch') => {
+export const formatSwatchLabel = (color: string, fallbackLabelKey: 'customSwatch' | 'defaultSwatch' = 'customSwatch') => {
   const uses = defaultSwatchUsageMap.get(color);
-  return uses && uses.length > 0 ? uses.join(' / ') : `${fallbackLabel} (${color})`;
+  return uses && uses.length > 0
+    ? uses.map((use) => t(`colors.usage.${use}`)).join(' / ')
+    : `${t(`colors.${fallbackLabelKey}`)} (${color})`;
 };

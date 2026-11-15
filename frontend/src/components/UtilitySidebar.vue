@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { ImageOverlay, ImageOverlayTool } from '@/features/magician/types';
+
+const { t } = useI18n();
 
 defineProps<{
   activeImageOverlay: ImageOverlay | null;
@@ -50,9 +53,9 @@ const emit = defineEmits<{
   <v-sheet class="utility-panel-sheet fill-height d-flex flex-column pa-2" style="border-radius: 4px;">
     <div :ref="utilityPanelScrollRefSetter" class="utility-panel-scroll">
       <div :class="['project-status mb-3', { 'tutorial-control-highlight': shouldHighlightFinishControls }]">
-        <div class="text-subtitle-2">Project</div>
+        <div class="text-subtitle-2">{{ t('layers.project') }}</div>
         <div class="text-body-2">
-          {{ currentProjectName || 'Unsaved session' }}
+          {{ currentProjectName || t('layers.unsavedSession') }}
         </div>
         <div
           class="text-caption text-medium-emphasis project-status-message"
@@ -69,15 +72,17 @@ const emit = defineEmits<{
       >
         <div class="image-minimap-header">
           <div>
-            <div class="text-subtitle-2">Navigator</div>
+            <div class="text-subtitle-2">{{ t('layers.navigator') }}</div>
             <div class="text-caption text-medium-emphasis">
-              Click anywhere in the preview to recenter the screenshot.
+              {{ t('layers.navigatorHint') }}
             </div>
           </div>
           <v-btn
             size="x-small"
             variant="text"
             icon="mdi-fit-to-screen-outline"
+            :aria-label="t('toolbar.resetImageView')"
+            :title="t('toolbar.resetImageView')"
             @click="emit('reset-image-view')"
           ></v-btn>
         </div>
@@ -89,7 +94,7 @@ const emit = defineEmits<{
         >
           <img
             :src="minimapPreviewSrc || droppedImageSrc"
-            alt="Navigator preview"
+            :alt="t('layers.navigatorPreviewAlt')"
             class="image-minimap-preview"
           />
           <div
@@ -104,8 +109,8 @@ const emit = defineEmits<{
         </div>
       </v-sheet>
       <div class="utility-panel-main">
-        <div class="utility-panel-section-header d-flex align-center justify-space-between mb-2">
-          <div class="text-subtitle-1">Image Layers</div>
+        <div class="utility-panel-section-header d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
+          <div class="text-subtitle-1">{{ t('layers.imageLayers') }}</div>
           <v-btn
             size="small"
             variant="tonal"
@@ -114,7 +119,7 @@ const emit = defineEmits<{
             :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
             @click="emit('trigger-image-overlay-input')"
           >
-            Add Image
+            {{ t('layers.addImage') }}
           </v-btn>
         </div>
         <div
@@ -131,9 +136,9 @@ const emit = defineEmits<{
                 <template #prepend>
                   <v-icon icon="mdi-image-outline" size="small"></v-icon>
                 </template>
-                <v-list-item-title>Base Screenshot</v-list-item-title>
+                <v-list-item-title>{{ t('layers.baseScreenshot') }}</v-list-item-title>
                 <v-list-item-subtitle>
-                  {{ droppedImageSrc ? 'Primary canvas image' : 'No screenshot loaded yet' }}
+                  {{ droppedImageSrc ? t('layers.primaryCanvasImage') : t('layers.noScreenshotYet') }}
                 </v-list-item-subtitle>
                 <template #append>
                   <v-btn
@@ -141,6 +146,7 @@ const emit = defineEmits<{
                     size="x-small"
                     variant="text"
                     :disabled="!droppedImageSrc"
+                    :aria-label="t('toolbar.resetImageView')"
                     @click.stop="emit('reset-image-view')"
                   ></v-btn>
                 </template>
@@ -170,14 +176,14 @@ const emit = defineEmits<{
                     {{ overlay.name }}
                   </div>
                   <div class="image-layer-item-meta">
-                    Layer {{ imageOverlays.findIndex((item) => item.id === overlay.id) + 1 }} of {{ imageOverlays.length }} · {{ Math.round(overlay.opacity * 100) }}% opacity
-                    <span>{{ overlay.acceptsEffects ? ' • Effects On' : ' • Effects Off' }}</span>
-                    <span v-if="overlay.maskDataUrl"> • Masked</span>
-                    <span v-if="overlay.isHidden"> • Hidden</span>
-                    <span v-if="overlay.isLocked"> • Locked</span>
+                    {{ t('layers.layerMeta', { index: imageOverlays.findIndex((item) => item.id === overlay.id) + 1, total: imageOverlays.length, opacity: Math.round(overlay.opacity * 100) }) }}
+                    <span> • {{ overlay.acceptsEffects ? t('layers.effectsOn') : t('layers.effectsOff') }}</span>
+                    <span v-if="overlay.maskDataUrl"> • {{ t('layers.masked') }}</span>
+                    <span v-if="overlay.isHidden"> • {{ t('layers.hidden') }}</span>
+                    <span v-if="overlay.isLocked"> • {{ t('layers.locked') }}</span>
                   </div>
                   <div class="image-layer-item-actions">
-                    <v-tooltip text="Move this layer higher in the stack" location="top">
+                    <v-tooltip :text="t('layers.moveUp')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -189,7 +195,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip text="Move this layer lower in the stack" location="top">
+                    <v-tooltip :text="t('layers.moveDown')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -201,7 +207,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip :text="overlay.acceptsEffects ? 'Effects are enabled for this layer' : 'Effects are disabled for this layer'" location="top">
+                    <v-tooltip :text="overlay.acceptsEffects ? t('layers.effectsEnabledTip') : t('layers.effectsDisabledTip')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -213,7 +219,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip :text="overlay.isHidden ? 'Show this layer' : 'Hide this layer'" location="top">
+                    <v-tooltip :text="overlay.isHidden ? t('layers.show') : t('layers.hide')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -224,7 +230,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip :text="overlay.isLocked ? 'Unlock this layer for editing' : 'Lock this layer to prevent editing'" location="top">
+                    <v-tooltip :text="overlay.isLocked ? t('layers.unlock') : t('layers.lock')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -235,7 +241,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip text="Duplicate this layer" location="top">
+                    <v-tooltip :text="t('layers.duplicate')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -246,7 +252,7 @@ const emit = defineEmits<{
                         ></v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip text="Delete this layer" location="top">
+                    <v-tooltip :text="t('layers.delete')" location="top">
                       <template #activator="{ props }">
                         <v-btn
                           v-bind="props"
@@ -263,7 +269,7 @@ const emit = defineEmits<{
               </v-list-item>
             </v-list>
             <div v-if="imageOverlays.length === 0" class="text-caption text-medium-emphasis pa-2">
-              Add PNG, JPG, WEBP, or any browser-supported image to stack props, decals, or cutouts over the screenshot.
+              {{ t('layers.emptyHint') }}
             </div>
           </div>
         </div>
@@ -276,16 +282,16 @@ const emit = defineEmits<{
       >
         <div class="image-layer-detail-header mb-2">
           <div class="image-layer-detail-header-copy">
-            <div class="text-subtitle-2">Selected Image Layer</div>
+            <div class="text-subtitle-2">{{ t('layers.selectedLayer') }}</div>
             <div class="text-caption text-medium-emphasis">
-              Drag, resize with the mouse wheel, or use arrows and +/- while Image Drag is enabled.
+              {{ t('layers.selectedLayerHint') }}
             </div>
           </div>
           <div class="selected-image-layer-name" :title="activeImageOverlay.name">
             {{ activeImageOverlay.name }}
           </div>
         </div>
-        <div class="text-caption text-medium-emphasis mb-1">Opacity</div>
+        <div class="text-caption text-medium-emphasis mb-1">{{ t('common.opacity') }}</div>
         <v-slider
           :model-value="activeImageOverlay.opacity"
           min="0.05"
@@ -303,11 +309,11 @@ const emit = defineEmits<{
             prepend-icon="mdi-fit-to-screen-outline"
             @click="emit('reset-active-image-overlay-view')"
           >
-            Reset Layer
+            {{ t('layers.resetLayer') }}
           </v-btn>
         </div>
         <div class="text-caption text-medium-emphasis image-mask-mode-copy mb-2">
-          Move keeps drag and zoom active. Erase and Restore paint a non-destructive layer mask.
+          {{ t('layers.maskModeHint') }}
         </div>
         <v-btn-toggle
           :model-value="imageOverlayTool"
@@ -319,16 +325,16 @@ const emit = defineEmits<{
           @update:model-value="emit('update:image-overlay-tool', (($event as ImageOverlayTool) || 'move'))"
         >
           <v-btn value="move" size="small" prepend-icon="mdi-cursor-move" class="image-mask-tool-button">
-            Move
+            {{ t('layers.toolMove') }}
           </v-btn>
           <v-btn value="erase" size="small" prepend-icon="mdi-eraser-variant" class="image-mask-tool-button">
-            Erase
+            {{ t('layers.toolErase') }}
           </v-btn>
           <v-btn value="restore" size="small" prepend-icon="mdi-brush" class="image-mask-tool-button">
-            Restore
+            {{ t('layers.toolRestore') }}
           </v-btn>
         </v-btn-toggle>
-        <div class="text-caption text-medium-emphasis mb-1">Brush Size</div>
+        <div class="text-caption text-medium-emphasis mb-1">{{ t('layers.brushSize') }}</div>
         <v-slider
           :model-value="imageMaskBrushSize"
           min="8"
@@ -342,9 +348,9 @@ const emit = defineEmits<{
           <span>{{ imageMaskBrushSize }} px</span>
         </div>
         <div class="text-caption text-medium-emphasis image-mask-helper-copy mb-2">
-          Mouse wheel over the selected layer adjusts brush size.
+          {{ t('layers.brushSizeHint') }}
         </div>
-        <div class="text-caption text-medium-emphasis mb-1">Softness</div>
+        <div class="text-caption text-medium-emphasis mb-1">{{ t('layers.softness') }}</div>
         <v-slider
           :model-value="imageMaskBrushSoftness"
           min="0"
@@ -358,9 +364,9 @@ const emit = defineEmits<{
           <span>{{ Math.round(imageMaskBrushSoftness * 100) }}%</span>
         </div>
         <div class="text-caption text-medium-emphasis image-mask-helper-copy mb-2">
-          Softer edges create a smoother blend into the layer below.
+          {{ t('layers.softnessHint') }}
         </div>
-        <div class="text-caption text-medium-emphasis mb-1">Strength</div>
+        <div class="text-caption text-medium-emphasis mb-1">{{ t('layers.strength') }}</div>
         <v-slider
           :model-value="imageMaskBrushStrength"
           min="0.05"
@@ -379,7 +385,7 @@ const emit = defineEmits<{
             :disabled="!activeImageOverlayHasMask"
             @click="emit('reset-active-image-overlay-mask')"
           >
-            Clear Mask
+            {{ t('layers.clearMask') }}
           </v-btn>
         </div>
       </v-sheet>
@@ -406,6 +412,10 @@ const emit = defineEmits<{
 .utility-panel-sheet .text-subtitle-2,
 .utility-panel-sheet .text-subtitle-1 {
   color: #f3f4f6 !important;
+}
+
+.utility-panel-section-header .text-subtitle-1 {
+  white-space: nowrap;
 }
 
 .censored-region-panel {

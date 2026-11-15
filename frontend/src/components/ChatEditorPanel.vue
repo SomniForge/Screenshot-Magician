@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CensorType, type ChatOverlay, type CensoredRegionSummary } from '@/features/magician/types';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   activeChatOverlay: ChatOverlay | null;
@@ -82,7 +85,7 @@ const censoredLinePreviews = computed<CensoredLinePreview[]>(() => {
       return {
         focusRegion: sortedRegions[0],
         id: `line-${lineIndex}`,
-        label: `Line ${lineIndex + 1}`,
+        label: t('chat.lineLabel', { line: lineIndex + 1 }),
         segments
       };
     });
@@ -107,7 +110,7 @@ const emit = defineEmits<{
 <template>
   <v-sheet class="chatlog-panel-sheet fill-height d-flex flex-column pa-2" style="border-radius: 4px;">
     <div class="d-flex align-center justify-space-between mb-2">
-      <div class="text-subtitle-1">Chat Layers</div>
+      <div class="text-subtitle-1">{{ t('chat.chatLayers') }}</div>
       <v-btn
         size="small"
         variant="tonal"
@@ -115,7 +118,7 @@ const emit = defineEmits<{
         prepend-icon="mdi-plus"
         @click="emit('start-new-chat-layer')"
       >
-        New Chat
+        {{ t('chat.newChat') }}
       </v-btn>
     </div>
     <div class="chat-layer-list mb-3">
@@ -132,9 +135,9 @@ const emit = defineEmits<{
           </template>
           <v-list-item-title>{{ overlay.name }}</v-list-item-title>
           <v-list-item-subtitle>
-            {{ overlay.parsedLines.length }} lines
-            <span v-if="overlay.isHidden"> • Hidden</span>
-            <span v-if="overlay.isLocked"> • Locked</span>
+            {{ t('chat.lineCount', overlay.parsedLines.length) }}
+            <span v-if="overlay.isHidden"> • {{ t('layers.hidden') }}</span>
+            <span v-if="overlay.isLocked"> • {{ t('layers.locked') }}</span>
           </v-list-item-subtitle>
           <template #append>
             <div class="d-flex align-center ga-1">
@@ -142,18 +145,24 @@ const emit = defineEmits<{
                 :icon="overlay.isHidden ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
                 size="x-small"
                 variant="text"
+                :title="overlay.isHidden ? t('chat.showLayer') : t('chat.hideLayer')"
+                :aria-label="overlay.isHidden ? t('chat.showLayer') : t('chat.hideLayer')"
                 @click.stop="emit('toggle-chat-overlay-visibility', overlay.id)"
               ></v-btn>
               <v-btn
                 :icon="overlay.isLocked ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
                 size="x-small"
                 variant="text"
+                :title="overlay.isLocked ? t('chat.unlockLayer') : t('chat.lockLayer')"
+                :aria-label="overlay.isLocked ? t('chat.unlockLayer') : t('chat.lockLayer')"
                 @click.stop="emit('toggle-chat-overlay-lock', overlay.id)"
               ></v-btn>
               <v-btn
                 icon="mdi-content-copy"
                 size="x-small"
                 variant="text"
+                :title="t('chat.duplicateLayer')"
+                :aria-label="t('chat.duplicateLayer')"
                 @click.stop="emit('duplicate-chat-overlay', overlay.id)"
               ></v-btn>
               <v-btn
@@ -161,6 +170,8 @@ const emit = defineEmits<{
                 size="x-small"
                 variant="text"
                 color="error"
+                :title="t('chat.deleteLayer')"
+                :aria-label="t('chat.deleteLayer')"
                 @click.stop="emit('remove-chat-overlay', overlay.id)"
               ></v-btn>
             </div>
@@ -168,23 +179,21 @@ const emit = defineEmits<{
         </v-list-item>
       </v-list>
       <div v-if="chatOverlays.length === 0" class="text-caption text-medium-emphasis pa-2">
-        Parse a chatlog to create your first movable chat layer.
+        {{ t('chat.emptyHint') }}
       </div>
     </div>
     <div class="d-flex align-center justify-space-between mb-1">
       <div class="text-subtitle-2">
-        {{ activeChatOverlay ? 'Edit Selected Chat' : 'New Chat Draft' }}
+        {{ activeChatOverlay ? t('chat.editSelected') : t('chat.newDraft') }}
       </div>
       <v-chip size="small" variant="outlined">
-        {{ activeChatOverlay ? 'Selected' : 'Unparsed' }}
+        {{ activeChatOverlay ? t('chat.selected') : t('chat.unparsed') }}
       </v-chip>
     </div>
     <div class="chat-editor-body flex-grow-1 d-flex flex-column">
       <v-textarea
         :model-value="chatlogText"
-        :placeholder="activeChatOverlay
-          ? 'Edit the selected chat layer, then hit Parse or Ctrl+Enter to update it.'
-          : 'Paste a new chatlog here, then hit Parse or Ctrl+Enter to add it as a new layer.'"
+        :placeholder="activeChatOverlay ? t('chat.placeholderEdit') : t('chat.placeholderNew')"
         :class="['chatlog-textarea mb-1', { 'tutorial-control-highlight': shouldHighlightParseControls || shouldHighlightCensorControls }]"
         density="compact"
         variant="outlined"
@@ -199,10 +208,10 @@ const emit = defineEmits<{
       <div
         v-if="censoredLinePreviews.length > 0"
         class="chat-censor-preview mt-2"
-        aria-label="Active censor highlights in the selected chat"
+        :aria-label="t('chat.censorMapAria')"
       >
         <div class="chat-censor-preview__header">
-          <span>Active censor map</span>
+          <span>{{ t('chat.censorMap') }}</span>
           <v-chip size="x-small" variant="tonal">
             {{ activeCensoredRegionSummaries.length }}
           </v-chip>
@@ -241,9 +250,9 @@ const emit = defineEmits<{
     >
       <div class="d-flex align-center justify-space-between mb-2">
         <div>
-          <div class="text-subtitle-2">Censored Selections</div>
+          <div class="text-subtitle-2">{{ t('chat.censoredSelections') }}</div>
           <div class="text-caption text-medium-emphasis">
-            Review what is hidden and remove any item directly from this list.
+            {{ t('chat.censoredSelectionsHint') }}
           </div>
         </div>
         <v-chip size="small" variant="tonal">
@@ -252,7 +261,7 @@ const emit = defineEmits<{
       </div>
 
       <div v-if="activeCensoredRegionSummaries.length === 0" class="text-caption text-medium-emphasis">
-        No censoring has been applied to this chat yet. Select text above to add one.
+        {{ t('chat.noCensoring') }}
       </div>
 
       <v-list
@@ -281,6 +290,8 @@ const emit = defineEmits<{
                 icon="mdi-crosshairs"
                 size="x-small"
                 variant="text"
+                :title="t('chat.jumpToCensor')"
+                :aria-label="t('chat.jumpToCensor')"
                 @click.stop="emit('focus-censored-region', region)"
               ></v-btn>
               <v-btn
@@ -288,6 +299,8 @@ const emit = defineEmits<{
                 size="x-small"
                 variant="text"
                 color="error"
+                :title="t('chat.removeCensor')"
+                :aria-label="t('chat.removeCensor')"
                 @click.stop="emit('remove-censored-region', region)"
               ></v-btn>
             </div>
@@ -304,7 +317,7 @@ const emit = defineEmits<{
             density="compact"
             @click="emit('clear-chatlog')"
           >
-            Clear
+            {{ t('chat.clear') }}
           </v-btn>
         </v-col>
         <v-col class="ps-1">
@@ -315,7 +328,7 @@ const emit = defineEmits<{
             :class="{ 'tutorial-control-highlight': shouldHighlightParseControls }"
             @click="emit('parse-chatlog')"
           >
-            {{ activeChatOverlay ? 'Update' : 'Parse' }}
+            {{ activeChatOverlay ? t('chat.update') : t('chat.parse') }}
           </v-btn>
         </v-col>
       </v-row>
@@ -345,7 +358,7 @@ const emit = defineEmits<{
 
 .chatlog-textarea {
   flex: 1 1 auto;
-  min-height: 160px;
+  min-height: 120px;
   user-select: text !important;
 }
 
@@ -406,7 +419,7 @@ const emit = defineEmits<{
   color: inherit;
   cursor: pointer;
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .chat-censor-preview__line:hover {
@@ -465,6 +478,10 @@ const emit = defineEmits<{
 }
 
 .censored-region-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 40%;
+  overflow-y: auto;
   padding: 10px;
   background: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.08) !important;

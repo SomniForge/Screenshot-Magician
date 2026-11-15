@@ -2,12 +2,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { contributionUrl } from '@/config/contributions';
+import { useI18n } from 'vue-i18n';
 import { useAnalytics } from '@/composables/useAnalytics';
 
 defineOptions({
     name: 'AppFooter'
 });
 
+const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
 const version = 'v2.1.0-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
@@ -774,13 +776,13 @@ const changelog = [
 
 const getChangeTypeIcon = (type: string) => {
     switch (type) {
-        case 'new': return { icon: 'mdi-plus-circle', color: 'success', label: 'New Features' };
-        case 'improved': return { icon: 'mdi-arrow-up-circle', color: 'info', label: 'Improvements' };
-        case 'fixed': return { icon: 'mdi-wrench', color: 'warning', label: 'Fixes' };
-        case 'removed': return { icon: 'mdi-minus-circle', color: 'error', label: 'Removed' };
-        case 'coming': return { icon: 'mdi-clock-outline', color: 'grey', label: 'Coming Soon' };
-        case 'known': return { icon: 'mdi-alert-circle-outline', color: 'deep-orange', label: 'Known Issues' }; // Added known issues type
-        default: return { icon: 'mdi-circle-small', color: 'primary', label: 'Changes' };
+        case 'new': return { icon: 'mdi-plus-circle', color: 'success', label: t('footer.changeTypes.new') };
+        case 'improved': return { icon: 'mdi-arrow-up-circle', color: 'info', label: t('footer.changeTypes.improved') };
+        case 'fixed': return { icon: 'mdi-wrench', color: 'warning', label: t('footer.changeTypes.fixed') };
+        case 'removed': return { icon: 'mdi-minus-circle', color: 'error', label: t('footer.changeTypes.removed') };
+        case 'coming': return { icon: 'mdi-clock-outline', color: 'grey', label: t('footer.changeTypes.coming') };
+        case 'known': return { icon: 'mdi-alert-circle-outline', color: 'deep-orange', label: t('footer.changeTypes.known') }; // Added known issues type
+        default: return { icon: 'mdi-circle-small', color: 'primary', label: t('footer.changeTypes.other') };
     }
 };
 
@@ -825,9 +827,9 @@ watch(showChangelogDialog, (isOpen) => {
     <v-footer app class="footer-container px-4 py-2" color="#131213">
         <div class="d-flex justify-space-between align-center w-100">
             <div class="d-flex align-center gap-2">
-                <v-btn icon="mdi-github" density="comfortable" variant="text" href="https://github.com/SomniForge"></v-btn>
-                <v-btn icon="mdi-twitter" density="comfortable" variant="text" href="https://x.com/SomniForge"></v-btn>
-                <v-tooltip v-if="contributionUrl" text="Optional support on Ko-fi" location="top">
+                <v-btn icon="mdi-github" density="comfortable" variant="text" href="https://github.com/SomniForge" aria-label="GitHub"></v-btn>
+                <v-btn icon="mdi-twitter" density="comfortable" variant="text" href="https://x.com/SomniForge" aria-label="X (Twitter)"></v-btn>
+                <v-tooltip v-if="contributionUrl" :text="t('footer.kofi')" location="top">
                     <template #activator="{ props }">
                         <v-btn
                             v-bind="props"
@@ -837,16 +839,16 @@ watch(showChangelogDialog, (isOpen) => {
                             :href="contributionUrl"
                             target="_blank"
                             rel="noopener"
-                            aria-label="Optional support on Ko-fi"
+                            :aria-label="t('footer.kofi')"
                             @click="trackContributionClick"
                         ></v-btn>
                     </template>
                 </v-tooltip>
                 <v-divider vertical class="mx-2"></v-divider>
                 <div class="text-caption">
-                    <router-link style="text-decoration: none; color: inherit;" to="/terms">Terms</router-link>
+                    <router-link style="text-decoration: none; color: inherit;" to="/terms">{{ t('footer.terms') }}</router-link>
                     |
-                    <router-link style="text-decoration: none; color: inherit;" to="/privacy">Privacy</router-link>
+                    <router-link style="text-decoration: none; color: inherit;" to="/privacy">{{ t('footer.privacy') }}</router-link>
                 </div>
             </div>
             <div class="d-flex align-center">
@@ -856,7 +858,7 @@ watch(showChangelogDialog, (isOpen) => {
                     class="text-caption changelog-button"
                     @click="openChangelog"
                 >
-                    {{ version }} - Changelog
+                    {{ version }} - {{ t('footer.changelog') }}
                     <v-chip
                         v-if="hasUnreadChangelog"
                         size="x-small"
@@ -864,7 +866,7 @@ watch(showChangelogDialog, (isOpen) => {
                         variant="flat"
                         class="ml-2 changelog-indicator"
                     >
-                        New
+                        {{ t('footer.new') }}
                     </v-chip>
                 </v-btn>
                 <v-divider vertical class="mx-2"></v-divider>
@@ -878,10 +880,13 @@ watch(showChangelogDialog, (isOpen) => {
         <v-dialog v-model="showChangelogDialog" max-width="600">
             <v-card>
                 <v-card-title class="text-h5 pa-4">
-                    Changelog
+                    {{ t('footer.changelog') }}
                 </v-card-title>
                 <v-card-text class="pa-4">
-                    <div v-for="release in changelog" :key="release.version" class="mb-6">
+                    <v-alert v-if="locale !== 'en'" type="info" variant="tonal" density="compact" class="mb-4">
+                        {{ t('footer.changelogEnglishOnly') }}
+                    </v-alert>
+                    <div v-for="release in changelog" :key="release.version" class="mb-6" lang="en">
                         <div class="d-flex align-center mb-4">
                             <span class="text-h6">{{ release.version }}</span>
                             <v-chip class="ml-2" size="small" color="primary" variant="flat">{{ release.date }}</v-chip>
@@ -921,7 +926,7 @@ watch(showChangelogDialog, (isOpen) => {
                         variant="text"
                         @click="showChangelogDialog = false"
                     >
-                        Close
+                        {{ t('common.close') }}
                     </v-btn>
                 </v-card-actions>
             </v-card>

@@ -1,96 +1,98 @@
 import type { ShortcutGroup, TutorialStep } from './types';
 
+// Text fields hold i18n message keys (see src/i18n/locales/en.ts); components render them with t().
 export const tutorialSteps: TutorialStep[] = [
   {
-    title: 'Build A Demo Scene',
+    title: 'tutorial.steps.demo.title',
     icon: 'mdi-image-plus-outline',
-    description: 'Start with a safe demo project so you can touch the editor without risking real work.',
-    actionLabel: 'Load Demo Project',
-    completionHint: 'A base screenshot, chat draft, and image layer will appear in the editor.',
+    description: 'tutorial.steps.demo.description',
+    actionLabel: 'tutorial.steps.demo.actionLabel',
+    completionHint: 'tutorial.steps.demo.completionHint',
     target: 'canvas',
-    task: 'Load the demo project, then look at the canvas and layer panels.'
+    task: 'tutorial.steps.demo.task'
   },
   {
-    title: 'Parse A Chat Layer',
+    title: 'tutorial.steps.parse.title',
     icon: 'mdi-message-plus-outline',
-    description: 'Chat starts as raw text. Parsing turns it into a styled, movable layer on the screenshot.',
-    actionLabel: 'Parse Demo Chat',
-    completionHint: 'The demo chat becomes a layer and automatic GTA World colors are applied.',
+    description: 'tutorial.steps.parse.description',
+    actionLabel: 'tutorial.steps.parse.actionLabel',
+    completionHint: 'tutorial.steps.parse.completionHint',
     target: 'chat-panel',
-    task: 'Use Parse or Ctrl+Enter to create the chat layer.'
+    task: 'tutorial.steps.parse.task'
   },
   {
-    title: 'Move And Scale',
+    title: 'tutorial.steps.move.title',
     icon: 'mdi-cursor-move',
-    description: 'Turn on chat movement with the highlighted toolbar button, or double-click the chat directly on the canvas. Then drag it, scroll to scale it, or nudge it with the arrow keys.',
-    actionLabel: 'Enable Chat Move',
-    completionHint: 'The chat move button uses the message-lock icon. Double-clicking the chat is the fastest way to enable it from the canvas.',
+    description: 'tutorial.steps.move.description',
+    actionLabel: 'tutorial.steps.move.actionLabel',
+    completionHint: 'tutorial.steps.move.completionHint',
     target: 'canvas',
-    task: 'Enable chat movement, then move the chat layer slightly so it sits where you want it.'
+    task: 'tutorial.steps.move.task'
   },
   {
-    title: 'Censor Sensitive Text',
+    title: 'tutorial.steps.censor.title',
     icon: 'mdi-eye-off-outline',
-    description: 'Select text in the chat editor, then use the censor controls to hide it with a bar, blur, or invisible text.',
-    actionLabel: 'Censor Demo Phrase',
-    completionHint: 'A black bar is applied to one demo phrase, and it appears in the censor review list.',
+    description: 'tutorial.steps.censor.description',
+    actionLabel: 'tutorial.steps.censor.actionLabel',
+    completionHint: 'tutorial.steps.censor.completionHint',
     target: 'chat-panel',
-    task: 'Apply censoring to the highlighted demo phrase.'
+    task: 'tutorial.steps.censor.task'
   },
   {
-    title: 'Add Polish',
+    title: 'tutorial.steps.polish.title',
     icon: 'mdi-image-filter-center-focus',
-    description: 'Effects and image layers help make the screenshot feel finished instead of flat.',
-    actionLabel: 'Add Demo Polish',
-    completionHint: 'A vignette effect and demo overlay are enabled so you can inspect layer controls.',
+    description: 'tutorial.steps.polish.description',
+    actionLabel: 'tutorial.steps.polish.actionLabel',
+    completionHint: 'tutorial.steps.polish.completionHint',
     target: 'utility-panel',
-    task: 'Review the image layer list and the effect indicator.'
+    task: 'tutorial.steps.polish.task'
   },
   {
-    title: 'Finish The Demo',
+    title: 'tutorial.steps.finish.title',
     icon: 'mdi-content-save-outline',
-    description: 'You now have a complete demo composition in the editor. Save it as a project or export a PNG when you are ready.',
-    actionLabel: 'Mark Demo Ready',
-    completionHint: 'The demo remains in the editor as an unsaved project you can keep experimenting with.',
+    description: 'tutorial.steps.finish.description',
+    actionLabel: 'tutorial.steps.finish.actionLabel',
+    completionHint: 'tutorial.steps.finish.completionHint',
     target: 'project',
-    task: 'Finish the walkthrough, then keep editing or save/export the demo.'
+    task: 'tutorial.steps.finish.task'
   }
 ];
 
+// Key names starting with "@" are translated (shortcuts.keyNames.*); others are shown literally.
 export const shortcutGroups: ShortcutGroup[] = [
   {
-    title: 'Project',
+    title: 'shortcuts.groups.project',
     items: [
-      { label: 'Open keyboard shortcuts', keys: ['?'] },
-      { label: 'Save project', keys: ['Ctrl', 'S'] },
-      { label: 'Undo', keys: ['Ctrl', 'Z'] },
-      { label: 'Redo', keys: ['Ctrl', 'Y'] },
-      { label: 'Redo alternative', keys: ['Ctrl', 'Shift', 'Z'] }
+      { label: 'shortcuts.items.openShortcuts', keys: ['?'] },
+      { label: 'shortcuts.items.saveProject', keys: ['Ctrl', 'S'] },
+      { label: 'shortcuts.items.undo', keys: ['Ctrl', 'Z'] },
+      { label: 'shortcuts.items.redo', keys: ['Ctrl', 'Y'] },
+      { label: 'shortcuts.items.redoAlt', keys: ['Ctrl', 'Shift', 'Z'] }
     ]
   },
   {
-    title: 'Canvas',
+    title: 'shortcuts.groups.canvas',
     items: [
-      { label: 'Nudge active image layer', keys: ['Arrow Keys'] },
-      { label: 'Large nudge active image layer', keys: ['Shift', 'Arrow Keys'] },
-      { label: 'Zoom active image layer', keys: ['+', '/ -'] }
+      { label: 'shortcuts.items.nudgeImage', keys: ['@arrows'] },
+      { label: 'shortcuts.items.largeNudgeImage', keys: ['Shift', '@arrows'] },
+      { label: 'shortcuts.items.zoomImage', keys: ['+', '/ -'] }
     ]
   },
   {
-    title: 'Chat Layer',
+    title: 'shortcuts.groups.chat',
     items: [
-      { label: 'Update or create selected chat', keys: ['Ctrl', 'Enter'] },
-      { label: 'Nudge active chat layer', keys: ['Arrow Keys'] },
-      { label: 'Large nudge active chat layer', keys: ['Shift', 'Arrow Keys'] },
-      { label: 'Zoom active chat layer', keys: ['+', '/ -'] },
-      { label: 'Clear selected censor or color formatting', keys: ['Delete'] }
+      { label: 'shortcuts.items.updateChat', keys: ['Ctrl', 'Enter'] },
+      { label: 'shortcuts.items.nudgeChat', keys: ['@arrows'] },
+      { label: 'shortcuts.items.largeNudgeChat', keys: ['Shift', '@arrows'] },
+      { label: 'shortcuts.items.zoomChat', keys: ['+', '/ -'] },
+      { label: 'shortcuts.items.clearFormatting', keys: ['@delete'] }
     ]
   },
   {
-    title: 'Guides',
+    title: 'shortcuts.groups.guides',
     items: [
-      { label: 'Snap to canvas and layer alignment guides', keys: ['Drag'] },
-      { label: 'Show equal spacing guides between nearby objects', keys: ['Drag'] }
+      { label: 'shortcuts.items.snapGuides', keys: ['@drag'] },
+      { label: 'shortcuts.items.spacingGuides', keys: ['@drag'] }
     ]
   }
 ];

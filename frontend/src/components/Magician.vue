@@ -3,12 +3,14 @@
 <script setup lang="ts">
 import { ref, computed, reactive, shallowRef, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { type ComponentPublicInstance, type CSSProperties } from 'vue';
-import { useDisplay, useTheme } from 'vuetify';
+import { useTheme } from 'vuetify';
+import { useI18n } from 'vue-i18n';
 import Cookies from 'js-cookie';
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import ChatEditorPanel from '@/components/ChatEditorPanel.vue';
 import GuidedTutorialPanel from '@/components/GuidedTutorialPanel.vue';
 import KeyboardShortcutsDialog from '@/components/KeyboardShortcutsDialog.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import UtilitySidebar from '@/components/UtilitySidebar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { copyTextToClipboard, uploadImageToImgBb } from '@/composables/useImageHosting';
@@ -194,7 +196,33 @@ const {
   themeImportPayload,
   themeSharePayload
 } = useMagicianThemes(vuetifyTheme);
-const { width: viewportWidth } = useDisplay();
+const { t, d } = useI18n();
+
+// Toolbar layout tier, chosen from the toolbar's own width (not the window's) so it accounts for the
+// side nav, browser zoom and OS display scaling. Thresholds are the widths each layout needs on one
+// row (measured in a headless browser, with headroom for the longest translations).
+type ToolbarTier = 'full' | 'medium' | 'compact';
+const TOOLBAR_FULL_MIN_WIDTH = 1700; // widest single-row need measured: es 1646px
+const TOOLBAR_MEDIUM_MIN_WIDTH = 1350; // widest single-row need measured: fr 1310px
+const toolbarRef = ref<ComponentPublicInstance | null>(null);
+const toolbarWidth = ref(typeof window === 'undefined' ? 1920 : window.innerWidth);
+const toolbarTier = computed<ToolbarTier>(() => {
+  if (toolbarWidth.value >= TOOLBAR_FULL_MIN_WIDTH) return 'full';
+  if (toolbarWidth.value >= TOOLBAR_MEDIUM_MIN_WIDTH) return 'medium';
+  return 'compact';
+});
+let toolbarResizeObserver: ResizeObserver | null = null;
+onMounted(() => {
+  const element = toolbarRef.value?.$el as HTMLElement | undefined;
+  if (!element || typeof ResizeObserver === 'undefined') return;
+  toolbarWidth.value = element.clientWidth;
+  toolbarResizeObserver = new ResizeObserver((entries) => {
+    const width = entries[0]?.contentRect.width;
+    if (width) toolbarWidth.value = width;
+  });
+  toolbarResizeObserver.observe(element);
+});
+onUnmounted(() => toolbarResizeObserver?.disconnect());
 const { trackEvent } = useAnalytics();
 const isApplyingHistoryState = ref(false);
 let historyCommitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -341,7 +369,7 @@ const defaultColorSwatches = computed<SwatchEntry[]>(() => {
 
   return Array.from(swatches).map((color) => ({
     color,
-    label: formatSwatchLabel(color, 'Default swatch')
+    label: formatSwatchLabel(color, 'defaultSwatch')
   }));
 });
 
@@ -622,7 +650,7 @@ const createDefaultChatTransform = (): ChatTransform => ({
 const getImageOverlayName = (name: string, index: number) => {
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return `Image ${index + 1}`;
+    return t('layers.defaultLayerName', { n: index + 1 });
   }
 
   return trimmedName.length > 32 ? `${trimmedName.slice(0, 32)}...` : trimmedName;
@@ -1572,7 +1600,7 @@ const getChatOverlayName = (rawText: string, overlayIndex: number) => {
     .find((line) => line.length > 0);
 
   if (!firstLine) {
-    return `Chatlog ${overlayIndex + 1}`;
+    return t('chat.defaultLayerName', { n: overlayIndex + 1 });
   }
 
   return firstLine.length > 32 ? `${firstLine.slice(0, 32)}...` : firstLine;
@@ -1957,14 +1985,13 @@ const pendingActionDescription = computed(() => {
   if (pendingEditorAction.value.type === 'load-project') {
     const targetProject = projectRecords.value.find((project) => project.id === pendingEditorAction.value?.projectId);
     return targetProject
-      ? `open "${targetProject.name}"`
-      : 'open another project';
+      ? t('dialogs.unsaved.bodyOpenProject', { name: targetProject.name })
+      : t('dialogs.unsaved.bodyOpenAnother');
   }
 
-  return 'start a new session';
+  return t('dialogs.unsaved.bodyNewSession');
 });
 
-const isCompactToolbar = computed(() => viewportWidth.value < 1400);
 const editorNoticeIcon = computed(() => {
   if (editorNoticeTone.value === 'success') return 'mdi-check-circle-outline';
   if (editorNoticeTone.value === 'info') return 'mdi-information-outline';
@@ -2049,28 +2076,28 @@ const appShareUrl = computed(() => {
 
 const sharePromptHeadline = computed(() =>
   sharePromptContext.value === 'upload'
-    ? 'Your image link is copied. Want to share the app too?'
-    : 'Export complete. Want to share the app too?'
+    ? t('share.headlineUpload')
+    : t('share.headlineExport')
 );
 
 const sharePromptBody = computed(() =>
   sharePromptContext.value === 'upload'
-    ? 'If this upload flow saved you time, send Screenshot Magician to someone still wrestling with Photoshop.'
-    : 'If this export saved you time, send Screenshot Magician to someone still wrestling with Photoshop.'
+    ? t('share.bodyUpload')
+    : t('share.bodyExport')
 );
 
 const shareSnippetText = computed(() => {
   const appUrl = appShareUrl.value;
 
   if (shareSnippetStyle.value === 'short') {
-    return `Screenshot Magician saved me a ton of time for GTA World screenshots: ${appUrl}`;
+    return t('share.snippetShort', { url: appUrl });
   }
 
   if (shareSnippetStyle.value === 'forum') {
-    return `Made this with Screenshot Magician.\nWay faster than Photoshop for GTA World screenshots.\n${appUrl}`;
+    return t('share.snippetForum', { url: appUrl });
   }
 
-  return `Been using Screenshot Magician for GTA World screenshots and it is way faster than Photoshop for this kind of work: ${appUrl}`;
+  return t('share.snippetCasual', { url: appUrl });
 });
 
 const canUseNativeShare = computed(() =>
@@ -2097,26 +2124,26 @@ const getAnalyticsContext = () => ({
 
 const projectStatusMessage = computed(() => {
   if (autosaveState.value === 'saving') {
-    return 'Autosaving locally...';
+    return t('project.status.saving');
   }
 
   if (autosaveState.value === 'saved') {
-    return 'Autosaved locally in this browser';
+    return t('project.status.saved');
   }
 
   if (autosaveState.value === 'error') {
-    return 'Autosave failed. Use Save Project to try again.';
+    return t('project.status.error');
   }
 
   if (hasUnsavedChanges.value) {
     return currentProjectId.value
-      ? 'You have unsaved changes. Autosave will update this project shortly.'
-      : 'You have unsaved changes.';
+      ? t('project.status.unsavedAutosave')
+      : t('project.status.unsaved');
   }
 
   return currentProjectId.value
-    ? 'Saved locally in this browser'
-    : 'Use Save Project to keep this work for later';
+    ? t('project.status.savedLocal')
+    : t('project.status.notSaved');
 });
 
 const applyEditorSnapshot = (snapshot: Partial<EditorStateSnapshot>) => {
@@ -2264,7 +2291,7 @@ const importBaseMediaFile = async (file: File) => {
     return;
   }
 
-  throw new Error('Choose an image or video file.');
+  throw new Error(t('notices.chooseMedia'));
 };
 
 const addImageOverlayFromFile = async (file: File, src: string) => {
@@ -2354,7 +2381,7 @@ const handleImageOverlayFileSelect = (event: Event) => {
         const src = await readFileAsDataUrl(file);
         await addImageOverlayFromFile(file, src);
       } catch (error) {
-        reportError(`Unable to add "${file.name}" as an image overlay.`, error);
+        reportError(t('notices.overlayAddFailed', { name: file.name }), error);
       }
     });
 
@@ -2384,7 +2411,7 @@ const handleChatFileSelect = async (event: Event) => {
         });
         parseChatlog(); // Automatically parse the imported chat
       } catch (error) {
-        reportError(`Unable to read "${file.name}" as a chat file.`, error);
+        reportError(t('notices.chatFileFailed', { name: file.name }), error);
       }
     } else {
       showEditorNotice(`"${file.name}" must be a plain text file.`, 'error');
@@ -2412,7 +2439,7 @@ const exportProjectFile = async (projectId: string) => {
   try {
     const project = await loadStoredProject(projectId);
     if (!project) {
-      showEditorNotice('That project could not be found for export.', 'error');
+      showEditorNotice(t('notices.projectNotFound'), 'error');
       return;
     }
 
@@ -2431,9 +2458,9 @@ const exportProjectFile = async (projectId: string) => {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showEditorNotice(`Exported "${project.name}" to a .ssmag file.`, 'success');
+    showEditorNotice(t('notices.projectExported', { name: project.name }), 'success');
   } catch (error) {
-    reportError('Unable to export that project right now.', error);
+    reportError(t('notices.projectExportFailed'), error);
   }
 };
 
@@ -2458,12 +2485,12 @@ const handleProjectFileImport = async (event: Event) => {
       || !importedFile.project
       || !importedFile.project.snapshot
     ) {
-      throw new Error('Unsupported project file format.');
+      throw new Error(t('notices.unsupportedProject'));
     }
 
     const importedProject: ProjectRecord = {
       id: createProjectId(),
-      name: importedFile.project.name?.trim() || file.name.replace(/\.ssmag$/i, '') || 'Imported Project',
+      name: importedFile.project.name?.trim() || file.name.replace(/\.ssmag$/i, '') || t('project.importedName'),
       createdAt: importedFile.project.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       snapshot: toSerializableSnapshot(importedFile.project.snapshot as EditorStateSnapshot)
@@ -2471,7 +2498,7 @@ const handleProjectFileImport = async (event: Event) => {
 
     await saveStoredProject(importedProject);
     await refreshProjectList();
-    showEditorNotice(`Imported "${importedProject.name}" successfully.`, 'success');
+    showEditorNotice(t('notices.projectImported', { name: importedProject.name }), 'success');
   } catch (error) {
     reportError(`Unable to import "${file.name}".`, error);
   } finally {
@@ -2710,7 +2737,7 @@ const effectAwareImageOverlays = computed(() => {
 
 const createExportCanvas = async (sourceOverride?: CanvasImageSource, sourceWidthOverride?: number, sourceHeightOverride?: number) => {
   if (!droppedImageSrc.value) {
-    throw new Error('Add an image or video before exporting.');
+    throw new Error(t('notices.addMediaFirst'));
   }
 
   const canvas = document.createElement('canvas');
@@ -2983,7 +3010,7 @@ const videoTimelineViewLabel = computed(() => {
   const { start, end, duration } = normalizedVideoTimelineView.value;
   const fullDuration = videoDuration.value || 0;
   const zoom = fullDuration > 0 ? Math.max(1, fullDuration / duration) : 1;
-  return `Window ${start.toFixed(2)}s - ${end.toFixed(2)}s (${zoom.toFixed(1)}x)`;
+  return t('video.window', { start: start.toFixed(2), end: end.toFixed(2), zoom: zoom.toFixed(1) });
 });
 
 const isFullVideoTrim = () => {
@@ -3005,14 +3032,14 @@ const estimatedGifFrameCount = computed(() => {
 });
 
 const videoControlsPlacementLabel = computed(() =>
-  videoControlsPlacement.value === 'bottom' ? 'Move controls to top' : 'Move controls to bottom'
+  videoControlsPlacement.value === 'bottom' ? t('video.moveControlsTop') : t('video.moveControlsBottom')
 );
 
-const videoGifQualityModes = [
-  { title: 'Stable', value: 'stable' },
-  { title: 'Detailed', value: 'detailed' },
-  { title: 'Crisp', value: 'crisp' }
-];
+const videoGifQualityModes = computed(() => [
+  { title: t('video.gifModes.stable'), value: 'stable' },
+  { title: t('video.gifModes.detailed'), value: 'detailed' },
+  { title: t('video.gifModes.crisp'), value: 'crisp' }
+]);
 
 const shouldFloatVideoControls = computed(() => (dropZoneWidth.value || 800) < 560);
 
@@ -3134,7 +3161,7 @@ const handleVideoTimeUpdate = () => {
     scheduleVideoSceneImageEffectPreviewRefresh();
     void video.play().catch((error) => {
       isVideoSelectionPlaying.value = false;
-      reportError('Unable to loop the selected video range.', error);
+      reportError(t('notices.videoLoopFailed'), error);
     });
     return;
   }
@@ -3144,7 +3171,7 @@ const handleVideoTimeUpdate = () => {
 };
 
 const handleVideoLoadError = () => {
-  showEditorNotice('This video could not be loaded by the browser. Try MP4/H.264 or WebM.', 'error');
+  showEditorNotice(t('notices.videoLoadFailed'), 'error');
 };
 
 const handleVideoFrameReady = () => {
@@ -3161,7 +3188,7 @@ const handleVideoEnded = () => {
   scheduleVideoSceneImageEffectPreviewRefresh();
   void video.play().catch((error) => {
     isVideoSelectionPlaying.value = false;
-    reportError('Unable to loop the selected video range.', error);
+    reportError(t('notices.videoLoopFailed'), error);
   });
 };
 
@@ -3287,7 +3314,7 @@ const updateVideoPreviewTime = async (time: number) => {
   try {
     await seekVideoTo(time);
   } catch (error) {
-    reportError('Unable to preview that video frame.', error);
+    reportError(t('notices.videoFrameFailed'), error);
   }
 };
 
@@ -3321,7 +3348,7 @@ const toggleVideoSelectionPreview = async () => {
     scheduleVideoSceneImageEffectPreviewRefresh();
   } catch (error) {
     isVideoSelectionPlaying.value = false;
-    reportError('Unable to play the selected video range.', error);
+    reportError(t('notices.videoPlayFailed'), error);
   }
 };
 
@@ -3531,13 +3558,13 @@ const createAnimatedWebpBlob = (frames: Array<{ data: Uint8Array; duration: numb
 
 const exportGif = async () => {
   if (droppedMediaType.value !== 'video') {
-    showEditorNotice('Import a video before exporting a GIF.', 'info');
+    showEditorNotice(t('notices.importVideoForGif'), 'info');
     return;
   }
 
   const video = videoElementRef.value;
   if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
-    showEditorNotice('The video is still loading. Try again in a moment.', 'info');
+    showEditorNotice(t('notices.videoStillLoading'), 'info');
     return;
   }
 
@@ -3598,10 +3625,10 @@ const exportGif = async () => {
     });
     void recordImageExport('download');
     recordReviewPromptExport();
-    showEditorNotice('Exported the GIF successfully.', 'success');
+    showEditorNotice(t('notices.gifExported'), 'success');
     openSharePrompt('export');
   } catch (error) {
-    reportError('Unable to export the GIF right now.', error);
+    reportError(t('notices.gifExportFailed'), error);
   } finally {
     isGifExporting.value = false;
   }
@@ -3609,18 +3636,18 @@ const exportGif = async () => {
 
 const exportWebp = async () => {
   if (droppedMediaType.value !== 'video') {
-    showEditorNotice('Import a video before exporting an animated WebP.', 'info');
+    showEditorNotice(t('notices.importVideoForWebp'), 'info');
     return;
   }
 
   const video = videoElementRef.value;
   if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
-    showEditorNotice('The video is still loading. Try again in a moment.', 'info');
+    showEditorNotice(t('notices.videoStillLoading'), 'info');
     return;
   }
 
   if (!HTMLCanvasElement.prototype.toBlob) {
-    showEditorNotice('This browser cannot encode WebP from canvas.', 'error');
+    showEditorNotice(t('notices.webpUnsupported'), 'error');
     return;
   }
 
@@ -3661,10 +3688,10 @@ const exportWebp = async () => {
     });
     void recordImageExport('download');
     recordReviewPromptExport();
-    showEditorNotice('Exported the animated WebP successfully.', 'success');
+    showEditorNotice(t('notices.webpExported'), 'success');
     openSharePrompt('export');
   } catch (error) {
-    reportError('Unable to export the animated WebP right now.', error);
+    reportError(t('notices.webpExportFailed'), error);
   } finally {
     isWebpExporting.value = false;
   }
@@ -3706,7 +3733,7 @@ const openReviewPage = () => {
 
   const reviewWindow = window.open('/#leave-review', '_blank', 'noopener,noreferrer');
   if (!reviewWindow) {
-    showEditorNotice('Your browser blocked the review tab. Open the home page when you are ready to leave a review.', 'info');
+    showEditorNotice(t('notices.reviewTabBlocked'), 'info');
   }
 };
 
@@ -3728,9 +3755,9 @@ const copyAppShareLink = async () => {
       share_method: 'link',
       ...getAnalyticsContext()
     });
-    showEditorNotice('Copied the app link to your clipboard.', 'success');
+    showEditorNotice(t('notices.appLinkCopied'), 'success');
   } catch (error) {
-    reportError('Unable to copy the app link right now.', error);
+    reportError(t('notices.appLinkCopyFailed'), error);
   }
 };
 
@@ -3742,15 +3769,15 @@ const copyShareSnippet = async () => {
       share_method: `snippet_${shareSnippetStyle.value}`,
       ...getAnalyticsContext()
     });
-    showEditorNotice('Copied a share message to your clipboard.', 'success');
+    showEditorNotice(t('notices.shareMessageCopied'), 'success');
   } catch (error) {
-    reportError('Unable to copy the share message right now.', error);
+    reportError(t('notices.shareMessageCopyFailed'), error);
   }
 };
 
 const shareAppNatively = async () => {
   if (!canUseNativeShare.value) {
-    showEditorNotice('Native sharing is not available in this browser.', 'info');
+    showEditorNotice(t('notices.nativeShareUnavailable'), 'info');
     return;
   }
 
@@ -3770,7 +3797,7 @@ const shareAppNatively = async () => {
       return;
     }
 
-    reportError('Unable to open the share sheet right now.', error);
+    reportError(t('notices.shareSheetFailed'), error);
   }
 };
 
@@ -3785,32 +3812,32 @@ const saveImage = async () => {
     });
     void recordImageExport('download');
     recordReviewPromptExport();
-    showEditorNotice('Exported the screenshot successfully.', 'success');
+    showEditorNotice(t('notices.screenshotExported'), 'success');
     openSharePrompt('export');
 
   } catch (error) {
-    reportError('Unable to export the screenshot right now.', error);
+    reportError(t('notices.screenshotExportFailed'), error);
   }
 };
 
 const copyUploadedImageLink = async () => {
   if (!lastUploadedImageUrl.value) {
-    showEditorNotice('Upload an image first to copy its direct link.', 'info');
+    showEditorNotice(t('notices.uploadFirst'), 'info');
     return;
   }
 
   try {
     await copyTextToClipboard(lastUploadedImageUrl.value);
-    showEditorNotice('Copied the direct image link to your clipboard.', 'success');
+    showEditorNotice(t('notices.directLinkCopied'), 'success');
   } catch (error) {
-    reportError('Unable to copy the uploaded image link.', error);
+    reportError(t('notices.directLinkCopyFailed'), error);
   }
 };
 
 const uploadImageToImgBbHost = async () => {
   if (!imageHostImgBbApiKey.value.trim()) {
     showSettingsDialog.value = true;
-    showEditorNotice('Add your ImgBB API key in Settings before uploading.', 'info');
+    showEditorNotice(t('notices.imgbbKeyMissing'), 'info');
     return;
   }
 
@@ -3833,10 +3860,10 @@ const uploadImageToImgBbHost = async () => {
     });
     void recordImageExport('imgbb');
     recordReviewPromptExport();
-    showEditorNotice('Uploaded to ImgBB and copied the direct image link.', 'success');
+    showEditorNotice(t('notices.imgbbUploaded'), 'success');
     openSharePrompt('upload');
   } catch (error) {
-    reportError('Unable to upload the screenshot to ImgBB right now.', error);
+    reportError(t('notices.imgbbUploadFailed'), error);
   } finally {
     isImageHostUploadInProgress.value = false;
   }
@@ -4083,7 +4110,7 @@ const createTutorialDemoSnapshot = (): EditorStateSnapshot => ({
   imageOverlays: [
     {
       id: 'tutorial-overlay-badge',
-      name: 'Demo Badge',
+      name: t('tutorial.demoBadgeName'),
       src: tutorialDemoOverlaySrc,
       sourceWidth: 260,
       sourceHeight: 88,
@@ -4100,7 +4127,7 @@ const createTutorialDemoSnapshot = (): EditorStateSnapshot => ({
   chatOverlays: [
     {
       id: 'tutorial-chat-main',
-      name: 'Demo Chat Draft',
+      name: t('tutorial.demoChatName'),
       rawText: tutorialDemoChatText,
       parsedLines: [],
       transform: { x: 52, y: 392, scale: 1 },
@@ -4131,8 +4158,8 @@ const startTutorialDemo = () => {
   isApplyingTutorialDemoState.value = true;
   applyEditorSnapshot(demoSnapshot);
   currentProjectId.value = null;
-  currentProjectName.value = 'Tutorial Demo';
-  pendingProjectName.value = 'Tutorial Demo';
+  currentProjectName.value = t('tutorial.demoProjectName');
+  pendingProjectName.value = t('tutorial.demoProjectName');
   tutorialDemoStarted.value = true;
   tutorialDemoReady.value = false;
   showNewSessionDialog.value = false;
@@ -4143,7 +4170,7 @@ const startTutorialDemo = () => {
   void nextTick(() => {
     isApplyingTutorialDemoState.value = false;
   });
-  showEditorNotice('Loaded a demo project for the walkthrough.', 'success');
+  showEditorNotice(t('notices.demoLoaded'), 'success');
 };
 
 const currentTutorialStep = computed(() => tutorialSteps[tutorialStepIndex.value]);
@@ -4241,7 +4268,7 @@ const enableTutorialChatMove = () => {
   selectChatOverlay('tutorial-chat-main');
   isChatDraggingEnabled.value = true;
   isImageDraggingEnabled.value = false;
-  showEditorNotice('Chat move mode is on. Drag the chat or use arrow keys to nudge it.', 'info');
+  showEditorNotice(t('notices.chatMoveOn'), 'info');
 };
 
 const censorTutorialPhrase = () => {
@@ -4265,7 +4292,7 @@ const censorTutorialPhrase = () => {
     text: phrase
   });
   applyCensorType(CensorType.BlackBar);
-  showEditorNotice('Applied a black bar to the demo phrase.', 'success');
+  showEditorNotice(t('notices.demoCensored'), 'success');
 };
 
 const addTutorialPolish = () => {
@@ -4282,12 +4309,12 @@ const addTutorialPolish = () => {
   }
 
   selectImageOverlay('tutorial-overlay-badge');
-  showEditorNotice('Added a vignette and selected the demo image overlay.', 'success');
+  showEditorNotice(t('notices.demoPolished'), 'success');
 };
 
 const markTutorialDemoReady = () => {
   tutorialDemoReady.value = true;
-  showEditorNotice('The demo project is ready. Save it or export when you want.', 'success');
+  showEditorNotice(t('notices.demoReady'), 'success');
 };
 
 const runTutorialStepAction = () => {
@@ -4315,7 +4342,7 @@ const runTutorialStepAction = () => {
 
 const openTutorial = () => {
   tutorialStepIndex.value = 0;
-  tutorialDemoStarted.value = currentProjectName.value === 'Tutorial Demo' && Boolean(droppedImageSrc.value);
+  tutorialDemoStarted.value = currentProjectName.value === t('tutorial.demoProjectName') && Boolean(droppedImageSrc.value);
   tutorialDemoReady.value = false;
   showTutorialDialog.value = true;
   if (!hasAnyEditorWork()) {
@@ -4704,597 +4731,379 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 <template>
   <div :class="['magician-wrapper', { 'tutorial-active': isTutorialActive }, tutorialTargetClass]">
     <v-toolbar
+      ref="toolbarRef"
       density="compact"
       color="surface-variant"
       :class="[
         'editor-toolbar',
+        `editor-toolbar--${toolbarTier}`,
         {
-          'editor-toolbar-compact': isCompactToolbar,
           'tutorial-spotlight-target': isTutorialTarget('toolbar') || isTutorialTarget('effects') || isTutorialTarget('project')
         }
       ]"
     >
-      <template v-if="!isCompactToolbar">
-      <div class="toolbar-button-group">
-        <v-tooltip text="New Session" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn 
-              v-bind="props" 
-              icon="mdi-plus-box-outline"
-              @click="requestEditorAction({ type: 'new-session' })"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Import Chatlog" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-message-plus-outline" @click="triggerChatFileInput"></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Add Image Overlay" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-image-multiple-outline" @click="triggerImageOverlayInput"></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Open Projects" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-folder-open-outline" @click="openProjectsManager"></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Undo (Ctrl+Z)" location="bottom">
-          <template v-slot:activator="{ props }">
+      <!--
+        One toolbar for every width. The tier comes from the toolbar's own measured width (see toolbarTier):
+          full    - every control inline, including the character/canvas text fields
+          medium  - character/canvas fields collapse into dropdown buttons
+          compact - labelled buttons become icons; help/settings move into a "More" menu
+        The groups may also wrap onto a second row, so no control can ever be clipped or overlap.
+      -->
+      <v-defaults-provider :defaults="{ VBtn: { density: 'comfortable' } }">
+      <div class="toolbar-layout">
+        <div class="toolbar-button-group">
+          <v-btn
+            icon="mdi-plus-box-outline"
+            v-tooltip:bottom="t('toolbar.newSession')"
+            :aria-label="t('toolbar.newSession')"
+            @click="requestEditorAction({ type: 'new-session' })"
+          ></v-btn>
+          <v-btn
+            icon="mdi-message-plus-outline"
+            v-tooltip:bottom="t('toolbar.importChatlog')"
+            :aria-label="t('toolbar.importChatlog')"
+            @click="triggerChatFileInput"
+          ></v-btn>
+          <v-btn
+            icon="mdi-image-multiple-outline"
+            v-tooltip:bottom="t('toolbar.addImageOverlay')"
+            :aria-label="t('toolbar.addImageOverlay')"
+            @click="triggerImageOverlayInput"
+          ></v-btn>
+          <v-btn
+            icon="mdi-folder-open-outline"
+            v-tooltip:bottom="t('toolbar.openProjects')"
+            :aria-label="t('toolbar.openProjects')"
+            @click="openProjectsManager"
+          ></v-btn>
+          <v-btn
+            icon="mdi-undo"
+            v-tooltip:bottom="t('toolbar.undo')"
+            :aria-label="t('toolbar.undo')"
+            :disabled="!canUndo"
+            @click="undoEditorChange"
+          ></v-btn>
+          <v-btn
+            icon="mdi-redo"
+            v-tooltip:bottom="t('toolbar.redo')"
+            :aria-label="t('toolbar.redo')"
+            :disabled="!canRedo"
+            @click="redoEditorChange"
+          ></v-btn>
+          <v-btn
+            icon="mdi-content-save-cog-outline"
+            v-tooltip:bottom="t('toolbar.saveProject')"
+            :aria-label="t('toolbar.saveProject')"
+            :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
+            @click="saveCurrentProject"
+          ></v-btn>
+          <template v-if="toolbarTier !== 'compact'">
             <v-btn
-              v-bind="props"
-              icon="mdi-undo"
-              :disabled="!canUndo"
-              @click="undoEditorChange"
+              icon="mdi-keyboard-outline"
+              v-tooltip:bottom="t('toolbar.keyboardShortcuts')"
+              :aria-label="t('toolbar.keyboardShortcuts')"
+              @click="openKeyboardShortcuts"
             ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Redo (Ctrl+Y)" location="bottom">
-          <template v-slot:activator="{ props }">
             <v-btn
-              v-bind="props"
-              icon="mdi-redo"
-              :disabled="!canRedo"
-              @click="redoEditorChange"
+              icon="mdi-cog-outline"
+              v-tooltip:bottom="t('toolbar.settings')"
+              :aria-label="t('toolbar.settings')"
+              @click="showSettingsDialog = true"
             ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Save Project (Ctrl+S)" location="bottom">
-          <template v-slot:activator="{ props }">
             <v-btn
-              v-bind="props"
-              icon="mdi-content-save-cog-outline"
-              :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
-              @click="saveCurrentProject"
+              icon="mdi-help-circle-outline"
+              v-tooltip:bottom="t('toolbar.showTutorial')"
+              :aria-label="t('toolbar.showTutorial')"
+              @click="openTutorial"
             ></v-btn>
           </template>
-        </v-tooltip>
-        <v-tooltip text="Keyboard Shortcuts (?)" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-keyboard-outline" @click="openKeyboardShortcuts"></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Settings" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-cog-outline" @click="showSettingsDialog = true"></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Show Tutorial" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" icon="mdi-help-circle-outline" @click="openTutorial"></v-btn>
-          </template>
-        </v-tooltip>
-      </div>
-
-      <v-spacer></v-spacer>
-
-      <div class="toolbar-button-group">
-        <v-text-field
-          v-model="characterName"
-          label="Character Name"
-          density="compact"
-          hide-details
-          variant="solo-filled"
-          flat
-          style="max-width: 300px; min-width: 250px;"
-          class="mx-1"
-          @input="reparseChatOverlays"
-          prepend-inner-icon="mdi-account"
-        ></v-text-field>
-      </div>
-
-      <v-spacer></v-spacer>
-
-      <div class="toolbar-button-group">
-        <v-text-field
-          v-model.number="dropZoneWidth"
-          label="Width"
-          type="number"
-          density="compact"
-          hide-details
-          variant="solo-filled"
-          flat
-          style="max-width: 120px;"
-          prepend-inner-icon="mdi-arrow-expand-horizontal"
-        ></v-text-field>
-        <v-text-field
-          v-model.number="dropZoneHeight"
-          label="Height"
-          type="number"
-          density="compact"
-          hide-details
-          variant="solo-filled"
-          flat
-          style="max-width: 120px;"
-          prepend-inner-icon="mdi-arrow-expand-vertical"
-        ></v-text-field>
-        <v-text-field
-          v-model.number="chatLineWidth"
-          label="Line Width"
-          type="number"
-          density="compact"
-          hide-details
-          variant="solo-filled"
-          flat
-          style="max-width: 120px;"
-          prepend-inner-icon="mdi-format-line-spacing"
-          min="300"
-          max="1200"
-          @change="renderKey++"
-        ></v-text-field>
-      </div>
-
-      <v-spacer></v-spacer>
-
-      <div class="toolbar-button-group">
-        <v-tooltip text="Enable Image Drag/Zoom (Arrows, +/-)" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn 
-              v-bind="props" 
-              icon="mdi-drag-variant"
-              :color="isImageDraggingEnabled ? 'primary' : undefined"
-              @click="toggleImageDrag"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Reset Image View" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn
-              v-bind="props"
-              icon="mdi-fit-to-screen-outline"
-              :disabled="!droppedImageSrc"
-              @click="resetImageView"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Enable Chat Drag/Zoom (Arrows, +/-)" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn 
-              v-bind="props" 
-              icon="mdi-message-text-lock-outline"
-              :class="{ 'tutorial-control-highlight': shouldHighlightChatMoveControl }"
-              :color="isChatDraggingEnabled ? 'primary' : undefined"
-              @click="toggleChatDrag"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-      </div>
-
-      <v-spacer></v-spacer>
-
-      <div class="toolbar-button-group">
-        <v-tooltip text="Toggle Black Bars" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn 
-              v-bind="props" 
-              icon="mdi-view-day-outline"
-              :color="showBlackBars ? 'primary' : undefined"
-              @click="toggleBlackBars"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-btn
-          prepend-icon="mdi-image-filter-center-focus"
-          append-icon="mdi-chevron-down"
-          text="Effects"
-          class="text-none"
-          :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
-          :color="imageEffects.length > 0 ? 'primary' : undefined"
-          @click="showEffectsDialog = true"
-        ></v-btn>
-        <v-menu location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn
-              v-bind="props"
-              prepend-icon="mdi-eye-off"
-              append-icon="mdi-chevron-down"
-              text="Censor"
-              class="text-none"
-              :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
-              :disabled="selectedText.lineIndex === -1"
-            ></v-btn>
-          </template>
-          <v-list density="comfortable">
-            <v-list-item
-              prepend-icon="mdi-text-box-outline"
-              title="Invisible"
-              subtitle="Hide the selected text entirely"
-              @click="applyCensorType(CensorType.Invisible)"
-            ></v-list-item>
-            <v-list-item
-              prepend-icon="mdi-minus-box"
-              title="Black Bar"
-              subtitle="Cover the selection with a solid black bar"
-              @click="applyCensorType(CensorType.BlackBar)"
-            ></v-list-item>
-            <v-list-item
-              prepend-icon="mdi-blur"
-              title="Blur"
-              subtitle="Blur the selected text while keeping its space"
-              @click="applyCensorType(CensorType.Blur)"
-            ></v-list-item>
-            <v-divider></v-divider>
-            <v-list-item
-              prepend-icon="mdi-close-circle-outline"
-              title="Remove Censor"
-              subtitle="Clear censoring from the selected text"
-              @click="clearCensorType"
-            ></v-list-item>
-          </v-list>
-        </v-menu>
-        <v-tooltip text="Color Selection" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn
-              v-bind="props"
-              icon="mdi-palette-outline"
-              :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
-              @click="openColorDialog"
-              :disabled="selectedText.lineIndex === -1"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip :text="droppedMediaType === 'video' ? 'Save Current Frame' : 'Save Image'" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn 
-              v-bind="props" 
-              icon="mdi-content-save-outline"
-              :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
-              @click="saveImage"
-              :disabled="!droppedImageSrc"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Export GIF" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn
-              v-bind="props"
-              icon="mdi-file-gif-box"
-              :loading="isGifExporting"
-              :disabled="droppedMediaType !== 'video' || !droppedImageSrc || isGifExporting"
-              @click="exportGif"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Upload to ImgBB" location="bottom">
-          <template v-slot:activator="{ props }">
-            <v-btn
-              v-bind="props"
-              icon="mdi-cloud-upload-outline"
-              @click="uploadImageToImgBbHost"
-              :loading="isImageHostUploadInProgress"
-              :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
-            ></v-btn>
-          </template>
-        </v-tooltip>
-      </div>
-      </template>
-      <template v-else>
-        <div class="toolbar-compact-layout">
-          <div class="toolbar-compact-row">
-            <div class="toolbar-button-group">
-              <v-tooltip text="New Session" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-plus-box-outline"
-                    @click="requestEditorAction({ type: 'new-session' })"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Import Chatlog" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-message-plus-outline" @click="triggerChatFileInput"></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Add Image Overlay" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-image-multiple-outline" @click="triggerImageOverlayInput"></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Open Projects" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-folder-open-outline" @click="openProjectsManager"></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Undo (Ctrl+Z)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-undo"
-                    :disabled="!canUndo"
-                    @click="undoEditorChange"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Redo (Ctrl+Y)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-redo"
-                    :disabled="!canRedo"
-                    @click="redoEditorChange"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Save Project (Ctrl+S)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-content-save-cog-outline"
-                    :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
-                    @click="saveCurrentProject"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Keyboard Shortcuts (?)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-keyboard-outline" @click="openKeyboardShortcuts"></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Settings" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-cog-outline" @click="showSettingsDialog = true"></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Show Tutorial" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" icon="mdi-help-circle-outline" @click="openTutorial"></v-btn>
-                </template>
-              </v-tooltip>
-            </div>
-
-            <div class="toolbar-button-group">
-              <v-menu location="bottom end" :close-on-content-click="false">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    prepend-icon="mdi-account"
-                    append-icon="mdi-chevron-down"
-                    text="Character"
-                    class="text-none"
-                  ></v-btn>
-                </template>
-                <v-card class="toolbar-popover" min-width="280">
-                  <v-card-text>
-                    <v-text-field
-                      v-model="characterName"
-                      label="Character Name"
-                      density="compact"
-                      hide-details
-                      variant="solo-filled"
-                      flat
-                      prepend-inner-icon="mdi-account"
-                      @input="reparseChatOverlays"
-                    ></v-text-field>
-                  </v-card-text>
-                </v-card>
-              </v-menu>
-
-              <v-menu location="bottom end" :close-on-content-click="false">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    prepend-icon="mdi-ruler"
-                    append-icon="mdi-chevron-down"
-                    text="Canvas"
-                    class="text-none"
-                  ></v-btn>
-                </template>
-                <v-card class="toolbar-popover" min-width="280">
-                  <v-card-text class="toolbar-popover-fields">
-                    <v-text-field
-                      v-model.number="dropZoneWidth"
-                      label="Width"
-                      type="number"
-                      density="compact"
-                      hide-details
-                      variant="solo-filled"
-                      flat
-                      prepend-inner-icon="mdi-arrow-expand-horizontal"
-                    ></v-text-field>
-                    <v-text-field
-                      v-model.number="dropZoneHeight"
-                      label="Height"
-                      type="number"
-                      density="compact"
-                      hide-details
-                      variant="solo-filled"
-                      flat
-                      prepend-inner-icon="mdi-arrow-expand-vertical"
-                    ></v-text-field>
-                    <v-text-field
-                      v-model.number="chatLineWidth"
-                      label="Line Width"
-                      type="number"
-                      density="compact"
-                      hide-details
-                      variant="solo-filled"
-                      flat
-                      prepend-inner-icon="mdi-format-line-spacing"
-                      min="300"
-                      max="1200"
-                      @change="renderKey++"
-                    ></v-text-field>
-                  </v-card-text>
-                </v-card>
-              </v-menu>
-            </div>
-          </div>
-
-          <div class="toolbar-compact-row">
-            <div class="toolbar-button-group">
-              <v-tooltip text="Enable Image Drag/Zoom (Arrows, +/-)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-drag-variant"
-                    :color="isImageDraggingEnabled ? 'primary' : undefined"
-                    @click="toggleImageDrag"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Reset Image View" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-fit-to-screen-outline"
-                    :disabled="!droppedImageSrc"
-                    @click="resetImageView"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Enable Chat Drag/Zoom (Arrows, +/-)" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-message-text-lock-outline"
-                    :class="{ 'tutorial-control-highlight': shouldHighlightChatMoveControl }"
-                    :color="isChatDraggingEnabled ? 'primary' : undefined"
-                    @click="toggleChatDrag"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Toggle Black Bars" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-view-day-outline"
-                    :color="showBlackBars ? 'primary' : undefined"
-                    @click="toggleBlackBars"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-            </div>
-
-            <div class="toolbar-button-group toolbar-button-group-wrap">
+          <v-menu v-else location="bottom start">
+            <template #activator="{ props }">
               <v-btn
-              prepend-icon="mdi-image-filter-center-focus"
-              append-icon="mdi-chevron-down"
-              text="Effects"
-              class="text-none"
-              :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
-              :color="imageEffects.length > 0 ? 'primary' : undefined"
-              @click="showEffectsDialog = true"
-            ></v-btn>
-              <v-menu location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    prepend-icon="mdi-eye-off"
-                    append-icon="mdi-chevron-down"
-                    text="Censor"
-                    class="text-none"
-                    :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
-                    :disabled="selectedText.lineIndex === -1"
-                  ></v-btn>
-                </template>
-                <v-list density="comfortable">
-                  <v-list-item
-                    prepend-icon="mdi-text-box-outline"
-                    title="Invisible"
-                    subtitle="Hide the selected text entirely"
-                    @click="applyCensorType(CensorType.Invisible)"
-                  ></v-list-item>
-                  <v-list-item
-                    prepend-icon="mdi-minus-box"
-                    title="Black Bar"
-                    subtitle="Cover the selection with a solid black bar"
-                    @click="applyCensorType(CensorType.BlackBar)"
-                  ></v-list-item>
-                  <v-list-item
-                    prepend-icon="mdi-blur"
-                    title="Blur"
-                    subtitle="Blur the selected text while keeping its space"
-                    @click="applyCensorType(CensorType.Blur)"
-                  ></v-list-item>
-                  <v-divider></v-divider>
-                  <v-list-item
-                    prepend-icon="mdi-close-circle-outline"
-                    title="Remove Censor"
-                    subtitle="Clear censoring from the selected text"
-                    @click="clearCensorType"
-                  ></v-list-item>
-                </v-list>
-              </v-menu>
-              <v-tooltip text="Color Selection" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-palette-outline"
-                    :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
-                    @click="openColorDialog"
-                    :disabled="selectedText.lineIndex === -1"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip :text="droppedMediaType === 'video' ? 'Save Current Frame' : 'Save Image'" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-content-save-outline"
-                    :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
-                    @click="saveImage"
-                    :disabled="!droppedImageSrc"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Export GIF" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-file-gif-box"
-                    :loading="isGifExporting"
-                    :disabled="droppedMediaType !== 'video' || !droppedImageSrc || isGifExporting"
-                    @click="exportGif"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Upload to ImgBB" location="bottom">
-                <template v-slot:activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-cloud-upload-outline"
-                    @click="uploadImageToImgBbHost"
-                    :loading="isImageHostUploadInProgress"
-                    :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-            </div>
-          </div>
+                v-bind="props"
+                icon="mdi-dots-horizontal-circle-outline"
+                v-tooltip:bottom="t('common.more')"
+                :aria-label="t('common.more')"
+              ></v-btn>
+            </template>
+            <v-list density="compact">
+              <v-list-item prepend-icon="mdi-keyboard-outline" :title="t('toolbar.keyboardShortcuts')" @click="openKeyboardShortcuts"></v-list-item>
+              <v-list-item prepend-icon="mdi-cog-outline" :title="t('toolbar.settings')" @click="showSettingsDialog = true"></v-list-item>
+              <v-list-item prepend-icon="mdi-help-circle-outline" :title="t('toolbar.showTutorial')" @click="openTutorial"></v-list-item>
+            </v-list>
+          </v-menu>
         </div>
-      </template>
+
+        <div v-if="toolbarTier === 'full'" class="toolbar-button-group toolbar-fields">
+          <v-text-field
+            v-model="characterName"
+            :label="t('toolbar.characterName')"
+            density="compact"
+            hide-details
+            variant="solo-filled"
+            flat
+            class="toolbar-field toolbar-field--character"
+            prepend-inner-icon="mdi-account"
+            @input="reparseChatOverlays"
+          ></v-text-field>
+          <v-text-field
+            v-model.number="dropZoneWidth"
+            :label="t('toolbar.width')"
+            type="number"
+            density="compact"
+            hide-details
+            variant="solo-filled"
+            flat
+            class="toolbar-field toolbar-field--number"
+            prepend-inner-icon="mdi-arrow-expand-horizontal"
+          ></v-text-field>
+          <v-text-field
+            v-model.number="dropZoneHeight"
+            :label="t('toolbar.height')"
+            type="number"
+            density="compact"
+            hide-details
+            variant="solo-filled"
+            flat
+            class="toolbar-field toolbar-field--number"
+            prepend-inner-icon="mdi-arrow-expand-vertical"
+          ></v-text-field>
+          <v-text-field
+            v-model.number="chatLineWidth"
+            :label="t('toolbar.lineWidth')"
+            type="number"
+            density="compact"
+            hide-details
+            variant="solo-filled"
+            flat
+            class="toolbar-field toolbar-field--number"
+            prepend-inner-icon="mdi-format-line-spacing"
+            min="300"
+            max="1200"
+            @change="renderKey++"
+          ></v-text-field>
+        </div>
+
+        <div v-else class="toolbar-button-group">
+          <v-menu location="bottom" :close-on-content-click="false">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                v-tooltip:bottom="{ text: t('toolbar.characterName'), disabled: toolbarTier !== 'compact' }"
+                :aria-label="t('toolbar.characterName')"
+                prepend-icon="mdi-account"
+                append-icon="mdi-chevron-down"
+                class="text-none"
+              >
+                <span v-if="toolbarTier !== 'compact'">{{ t('toolbar.character') }}</span>
+              </v-btn>
+            </template>
+            <v-card class="toolbar-popover" min-width="280">
+              <v-card-text>
+                <v-text-field
+                  v-model="characterName"
+                  :label="t('toolbar.characterName')"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                  prepend-inner-icon="mdi-account"
+                  @input="reparseChatOverlays"
+                ></v-text-field>
+              </v-card-text>
+            </v-card>
+          </v-menu>
+
+          <v-menu location="bottom" :close-on-content-click="false">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                v-tooltip:bottom="{ text: t('toolbar.canvas'), disabled: toolbarTier !== 'compact' }"
+                :aria-label="t('toolbar.canvas')"
+                prepend-icon="mdi-ruler"
+                append-icon="mdi-chevron-down"
+                class="text-none"
+              >
+                <span v-if="toolbarTier !== 'compact'">{{ t('toolbar.canvas') }}</span>
+              </v-btn>
+            </template>
+            <v-card class="toolbar-popover" min-width="280">
+              <v-card-text class="toolbar-popover-fields">
+                <v-text-field
+                  v-model.number="dropZoneWidth"
+                  :label="t('toolbar.width')"
+                  type="number"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                  prepend-inner-icon="mdi-arrow-expand-horizontal"
+                ></v-text-field>
+                <v-text-field
+                  v-model.number="dropZoneHeight"
+                  :label="t('toolbar.height')"
+                  type="number"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                  prepend-inner-icon="mdi-arrow-expand-vertical"
+                ></v-text-field>
+                <v-text-field
+                  v-model.number="chatLineWidth"
+                  :label="t('toolbar.lineWidth')"
+                  type="number"
+                  density="compact"
+                  hide-details
+                  variant="solo-filled"
+                  flat
+                  prepend-inner-icon="mdi-format-line-spacing"
+                  min="300"
+                  max="1200"
+                  @change="renderKey++"
+                ></v-text-field>
+              </v-card-text>
+            </v-card>
+          </v-menu>
+        </div>
+
+        <div class="toolbar-button-group">
+          <v-btn
+            icon="mdi-drag-variant"
+            v-tooltip:bottom="t('toolbar.imageDrag')"
+            :aria-label="t('toolbar.imageDrag')"
+            :aria-pressed="isImageDraggingEnabled"
+            :color="isImageDraggingEnabled ? 'primary' : undefined"
+            @click="toggleImageDrag"
+          ></v-btn>
+          <v-btn
+            icon="mdi-fit-to-screen-outline"
+            v-tooltip:bottom="t('toolbar.resetImageView')"
+            :aria-label="t('toolbar.resetImageView')"
+            :disabled="!droppedImageSrc"
+            @click="resetImageView"
+          ></v-btn>
+          <v-btn
+            icon="mdi-message-text-lock-outline"
+            v-tooltip:bottom="t('toolbar.chatDrag')"
+            :aria-label="t('toolbar.chatDrag')"
+            :aria-pressed="isChatDraggingEnabled"
+            :class="{ 'tutorial-control-highlight': shouldHighlightChatMoveControl }"
+            :color="isChatDraggingEnabled ? 'primary' : undefined"
+            @click="toggleChatDrag"
+          ></v-btn>
+          <v-btn
+            icon="mdi-view-day-outline"
+            v-tooltip:bottom="t('toolbar.blackBars')"
+            :aria-label="t('toolbar.blackBars')"
+            :aria-pressed="showBlackBars"
+            :color="showBlackBars ? 'primary' : undefined"
+            @click="toggleBlackBars"
+          ></v-btn>
+        </div>
+
+        <div class="toolbar-button-group">
+          <v-btn
+            v-tooltip:bottom="{ text: t('toolbar.effects'), disabled: toolbarTier !== 'compact' }"
+            :aria-label="t('toolbar.effects')"
+            prepend-icon="mdi-image-filter-center-focus"
+            append-icon="mdi-chevron-down"
+            class="text-none"
+            :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
+            :color="imageEffects.length > 0 ? 'primary' : undefined"
+            @click="showEffectsDialog = true"
+          >
+            <span v-if="toolbarTier !== 'compact'">{{ t('toolbar.effects') }}</span>
+          </v-btn>
+          <v-menu location="bottom">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                v-tooltip:bottom="{ text: t('toolbar.censor'), disabled: toolbarTier !== 'compact' }"
+                :aria-label="t('toolbar.censor')"
+                prepend-icon="mdi-eye-off"
+                append-icon="mdi-chevron-down"
+                class="text-none"
+                :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
+                :disabled="selectedText.lineIndex === -1"
+              >
+                <span v-if="toolbarTier !== 'compact'">{{ t('toolbar.censor') }}</span>
+              </v-btn>
+            </template>
+            <v-list density="comfortable">
+              <v-list-item
+                prepend-icon="mdi-text-box-outline"
+                :title="t('censor.invisible')"
+                :subtitle="t('censor.invisibleHint')"
+                @click="applyCensorType(CensorType.Invisible)"
+              ></v-list-item>
+              <v-list-item
+                prepend-icon="mdi-minus-box"
+                :title="t('censor.blackBar')"
+                :subtitle="t('censor.blackBarHint')"
+                @click="applyCensorType(CensorType.BlackBar)"
+              ></v-list-item>
+              <v-list-item
+                prepend-icon="mdi-blur"
+                :title="t('censor.blur')"
+                :subtitle="t('censor.blurHint')"
+                @click="applyCensorType(CensorType.Blur)"
+              ></v-list-item>
+              <v-divider></v-divider>
+              <v-list-item
+                prepend-icon="mdi-close-circle-outline"
+                :title="t('censor.remove')"
+                :subtitle="t('censor.removeHint')"
+                @click="clearCensorType"
+              ></v-list-item>
+            </v-list>
+          </v-menu>
+          <v-btn
+            icon="mdi-palette-outline"
+            v-tooltip:bottom="t('toolbar.colorSelection')"
+            :aria-label="t('toolbar.colorSelection')"
+            :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
+            :disabled="selectedText.lineIndex === -1"
+            @click="openColorDialog"
+          ></v-btn>
+          <v-btn
+            icon="mdi-content-save-outline"
+            v-tooltip:bottom="droppedMediaType === 'video' ? t('toolbar.saveFrame') : t('toolbar.saveImage')"
+            :aria-label="droppedMediaType === 'video' ? t('toolbar.saveFrame') : t('toolbar.saveImage')"
+            :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
+            :disabled="!droppedImageSrc"
+            @click="saveImage"
+          ></v-btn>
+          <v-btn
+            v-if="toolbarTier !== 'compact' || droppedMediaType === 'video'"
+            icon="mdi-file-gif-box"
+            v-tooltip:bottom="t('toolbar.exportGif')"
+            :aria-label="t('toolbar.exportGif')"
+            :loading="isGifExporting"
+            :disabled="droppedMediaType !== 'video' || !droppedImageSrc || isGifExporting"
+            @click="exportGif"
+          ></v-btn>
+          <v-btn
+            icon="mdi-cloud-upload-outline"
+            v-tooltip:bottom="t('toolbar.uploadImgbb')"
+            :aria-label="t('toolbar.uploadImgbb')"
+            :loading="isImageHostUploadInProgress"
+            :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
+            @click="uploadImageToImgBbHost"
+          ></v-btn>
+        </div>
+      </div>
+      </v-defaults-provider>
     </v-toolbar>
 
     <!-- New Session Confirmation Dialog -->
     <v-dialog v-model="showNewSessionDialog" max-width="400">
       <v-card>
-        <v-card-title class="text-h6">
-          Start New Session?
+        <v-card-title class="text-h6 text-wrap">
+          {{ t('dialogs.newSession.title') }}
         </v-card-title>
         <v-card-text>
-          This will clear all current work, including any loaded images and chat data. This action cannot be undone.
+          {{ t('dialogs.newSession.body') }}
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
@@ -5303,14 +5112,14 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             variant="text"
             @click="showNewSessionDialog = false"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </v-btn>
           <v-btn
             color="red-darken-1"
             variant="text"
             @click="resetSession"
           >
-            Reset Everything
+            {{ t('dialogs.newSession.confirm') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -5318,11 +5127,11 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
     <v-dialog v-model="showUnsavedChangesDialog" max-width="460">
       <v-card>
-        <v-card-title class="text-h6">
-          Unsaved Changes
+        <v-card-title class="text-h6 text-wrap">
+          {{ t('dialogs.unsaved.title') }}
         </v-card-title>
         <v-card-text>
-          Your current work has unsaved changes. Do you want to save before you {{ pendingActionDescription }}?
+          {{ pendingActionDescription }}
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
@@ -5330,21 +5139,21 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             variant="text"
             @click="closePendingEditorAction"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </v-btn>
           <v-btn
             color="grey-darken-1"
             variant="text"
             @click="discardAndContinuePendingAction"
           >
-            Don't Save
+            {{ t('dialogs.unsaved.dontSave') }}
           </v-btn>
           <v-btn
             color="primary"
             variant="text"
             @click="saveAndContinuePendingAction"
           >
-            Save
+            {{ t('common.save') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -5375,27 +5184,27 @@ const preventNativePreviewDrag = (event: DragEvent) => {
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
           <div>
-            <div class="text-h6">Settings</div>
+            <div class="text-h6">{{ t('settings.title') }}</div>
             <div class="text-body-2 text-medium-emphasis">
-              Configure how the editor looks today, with room for more preferences later.
+              {{ t('settings.subtitle') }}
             </div>
           </div>
-          <v-btn icon="mdi-close" variant="text" @click="showSettingsDialog = false"></v-btn>
+          <v-btn icon="mdi-close" variant="text" :aria-label="t('common.close')" @click="showSettingsDialog = false"></v-btn>
         </v-card-title>
         <v-card-text>
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Workflow</div>
+              <div class="text-subtitle-1">{{ t('settings.workflow.title') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Keep the editor easy to learn with guided help and shortcut discovery that stays out of the way.
+                {{ t('settings.workflow.body') }}
               </div>
             </div>
             <div class="settings-action-row">
               <v-btn variant="tonal" color="primary" prepend-icon="mdi-keyboard-outline" @click="openKeyboardShortcuts">
-                View Keyboard Shortcuts
+                {{ t('settings.workflow.viewShortcuts') }}
               </v-btn>
               <v-btn variant="text" prepend-icon="mdi-help-circle-outline" @click="showSettingsDialog = false; openTutorial()">
-                Reopen Tutorial
+                {{ t('settings.reopenTutorial') }}
               </v-btn>
             </div>
             <v-switch
@@ -5403,16 +5212,31 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               color="primary"
               inset
               hide-details
-              label="Show navigator preview"
+              :label="t('settings.workflow.showNavigator')"
               class="mt-4"
             ></v-switch>
           </div>
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Smart Guides</div>
+              <div class="text-subtitle-1">{{ t('language.label') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Control Photoshop-style snapping, alignment guides, and equal spacing guides while dragging layers.
+                {{ t('settings.language.body') }}
+              </div>
+            </div>
+            <div class="settings-language-field">
+              <LanguageSwitcher variant="select" />
+            </div>
+            <div class="text-caption text-medium-emphasis mt-2">
+              {{ t('language.machineNote') }}
+            </div>
+          </div>
+
+          <div class="settings-section mb-6">
+            <div class="settings-section-header">
+              <div class="text-subtitle-1">{{ t('settings.guides.title') }}</div>
+              <div class="text-body-2 text-medium-emphasis">
+                {{ t('settings.guides.body') }}
               </div>
             </div>
             <v-switch
@@ -5420,10 +5244,10 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               color="primary"
               inset
               hide-details
-              label="Enable Smart Guides and snapping"
+              :label="t('settings.guides.enable')"
             ></v-switch>
             <div class="text-caption text-medium-emphasis mt-4 mb-2">
-              Snap strength: {{ smartGuideStrength }} px
+              {{ t('settings.guides.strength', { px: smartGuideStrength }) }}
             </div>
             <v-slider
               v-model="smartGuideStrength"
@@ -5435,15 +5259,15 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               :disabled="!smartGuidesEnabled"
             ></v-slider>
             <div class="text-caption text-medium-emphasis mt-2">
-              Turn Smart Guides off here anytime you want completely free movement.
+              {{ t('settings.guides.hint') }}
             </div>
           </div>
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Sharing</div>
+              <div class="text-subtitle-1">{{ t('settings.sharing.title') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Stay in control of whether the editor suggests sharing the app after a successful export or upload.
+                {{ t('settings.sharing.body') }}
               </div>
             </div>
             <v-switch
@@ -5451,18 +5275,18 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               color="primary"
               inset
               hide-details
-              label="Show share prompt after export or upload"
+              :label="t('settings.sharing.enable')"
             ></v-switch>
             <div class="text-caption text-medium-emphasis mt-2">
-              Turn this back on here anytime if you decide you want the reminder again.
+              {{ t('settings.sharing.hint') }}
             </div>
           </div>
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Theme Presets</div>
+              <div class="text-subtitle-1">{{ t('settings.themes.presetsTitle') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Switch the whole editor between built-in looks.
+                {{ t('settings.themes.presetsBody') }}
               </div>
             </div>
             <div class="theme-grid">
@@ -5471,7 +5295,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 :key="themeOption.id"
                 :class="['theme-card', { 'is-active': getThemeFamilyId(activeEditorThemeId) === themeOption.id }]"
               >
-                <div class="theme-variant-label text-caption text-medium-emphasis">Light</div>
+                <div class="theme-variant-label text-caption text-medium-emphasis">{{ t('common.light') }}</div>
                 <div class="theme-swatch-row">
                   <span
                     v-for="(color, index) in themeOption.lightPreview"
@@ -5480,7 +5304,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     :style="{ backgroundColor: color }"
                   ></span>
                 </div>
-                <div class="theme-variant-label text-caption text-medium-emphasis mt-2">Dark</div>
+                <div class="theme-variant-label text-caption text-medium-emphasis mt-2">{{ t('common.dark') }}</div>
                 <div class="theme-swatch-row theme-swatch-row-dark">
                   <span
                     v-for="(color, index) in themeOption.darkPreview"
@@ -5490,7 +5314,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   ></span>
                 </div>
                 <div class="text-subtitle-2">{{ themeOption.name }}</div>
-                <div class="text-caption text-medium-emphasis mb-3">{{ themeOption.description }}</div>
+                <div class="text-caption text-medium-emphasis mb-3">{{ t(`settings.themes.descriptions.${themeOption.id}`) }}</div>
                 <div class="theme-card-actions">
                   <v-btn
                     size="small"
@@ -5498,7 +5322,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     :color="activeEditorThemeId === `${themeOption.id}-light` ? 'primary' : undefined"
                     @click.stop="applyEditorTheme(`${themeOption.id}-light`)"
                   >
-                    Light
+                    {{ t('common.light') }}
                   </v-btn>
                   <v-btn
                     size="small"
@@ -5506,7 +5330,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     :color="activeEditorThemeId === `${themeOption.id}-dark` ? 'primary' : undefined"
                     @click.stop="applyEditorTheme(`${themeOption.id}-dark`)"
                   >
-                    Dark
+                    {{ t('common.dark') }}
                   </v-btn>
                 </div>
               </div>
@@ -5515,9 +5339,9 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Custom Themes</div>
+              <div class="text-subtitle-1">{{ t('settings.themes.customTitle') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Build your own look, save it locally, and share it with other users.
+                {{ t('settings.themes.customBody') }}
               </div>
             </div>
 
@@ -5525,7 +5349,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               <div class="theme-editor-fields">
                 <v-text-field
                   v-model="themeDraftName"
-                  label="Theme Name"
+                  :label="t('settings.themes.name')"
                   variant="outlined"
                   density="comfortable"
                   hide-details
@@ -5534,27 +5358,27 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
                 <div class="theme-color-grid">
                   <label class="theme-color-field">
-                    <span class="text-caption">Background</span>
+                    <span class="text-caption">{{ t('settings.themes.colors.background') }}</span>
                     <input v-model="themeDraftColors.background" type="color" class="native-color-picker theme-picker" />
                     <v-text-field v-model="themeDraftColors.background" variant="outlined" density="comfortable" hide-details></v-text-field>
                   </label>
                   <label class="theme-color-field">
-                    <span class="text-caption">Surface</span>
+                    <span class="text-caption">{{ t('settings.themes.colors.surface') }}</span>
                     <input v-model="themeDraftColors.surface" type="color" class="native-color-picker theme-picker" />
                     <v-text-field v-model="themeDraftColors.surface" variant="outlined" density="comfortable" hide-details></v-text-field>
                   </label>
                   <label class="theme-color-field">
-                    <span class="text-caption">Surface Variant</span>
+                    <span class="text-caption">{{ t('settings.themes.colors.surfaceVariant') }}</span>
                     <input v-model="themeDraftColors.surfaceVariant" type="color" class="native-color-picker theme-picker" />
                     <v-text-field v-model="themeDraftColors.surfaceVariant" variant="outlined" density="comfortable" hide-details></v-text-field>
                   </label>
                   <label class="theme-color-field">
-                    <span class="text-caption">Primary</span>
+                    <span class="text-caption">{{ t('settings.themes.colors.primary') }}</span>
                     <input v-model="themeDraftColors.primary" type="color" class="native-color-picker theme-picker" />
                     <v-text-field v-model="themeDraftColors.primary" variant="outlined" density="comfortable" hide-details></v-text-field>
                   </label>
                   <label class="theme-color-field">
-                    <span class="text-caption">Secondary</span>
+                    <span class="text-caption">{{ t('settings.themes.colors.secondary') }}</span>
                     <input v-model="themeDraftColors.secondary" type="color" class="native-color-picker theme-picker" />
                     <v-text-field v-model="themeDraftColors.secondary" variant="outlined" density="comfortable" hide-details></v-text-field>
                   </label>
@@ -5562,16 +5386,16 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
                 <div class="d-flex ga-2 mt-4 flex-wrap">
                   <v-btn variant="tonal" @click="populateThemeDraftFromActiveTheme">
-                    Use Active Theme
+                    {{ t('settings.themes.useActive') }}
                   </v-btn>
                   <v-btn color="primary" @click="saveCustomEditorTheme">
-                    Save Custom Theme
+                    {{ t('settings.themes.saveCustom') }}
                   </v-btn>
                 </div>
               </div>
 
               <div class="theme-saved-list">
-                <div class="text-subtitle-2 mb-2">Saved Custom Themes</div>
+                <div class="text-subtitle-2 mb-2">{{ t('settings.themes.savedTitle') }}</div>
                 <v-list density="comfortable" bg-color="transparent" class="theme-list">
                   <v-list-item
                     v-for="themeConfig in customEditorThemes"
@@ -5588,22 +5412,22 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     </template>
                     <v-list-item-title>{{ themeConfig.name }}</v-list-item-title>
                     <v-list-item-subtitle>
-                      Saved {{ new Date(themeConfig.createdAt).toLocaleDateString() }}
+                      {{ t('settings.themes.savedOn', { date: d(new Date(themeConfig.createdAt), 'short') }) }}
                     </v-list-item-subtitle>
                     <template v-slot:append>
                       <div class="d-flex ga-1">
                         <v-btn size="small" variant="text" color="primary" @click="applyEditorTheme(themeConfig.id)">
-                          Apply
+                          {{ t('common.apply') }}
                         </v-btn>
                         <v-btn size="small" variant="text" color="error" @click="deleteCustomEditorTheme(themeConfig.id)">
-                          Delete
+                          {{ t('common.delete') }}
                         </v-btn>
                       </div>
                     </template>
                   </v-list-item>
                 </v-list>
                 <div v-if="customEditorThemes.length === 0" class="text-caption text-medium-emphasis">
-                  No custom themes saved yet.
+                  {{ t('settings.themes.noneSaved') }}
                 </div>
               </div>
             </div>
@@ -5611,15 +5435,15 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Share Themes</div>
+              <div class="text-subtitle-1">{{ t('settings.themes.shareTitle') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Export your current theme to JSON or import one someone else made.
+                {{ t('settings.themes.shareBody') }}
               </div>
             </div>
 
             <v-row>
               <v-col cols="12" md="6">
-                <div class="text-subtitle-2 mb-2">Export Current Theme</div>
+                <div class="text-subtitle-2 mb-2">{{ t('settings.themes.exportTitle') }}</div>
                 <v-textarea
                   v-model="themeSharePayload"
                   variant="outlined"
@@ -5629,21 +5453,21 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   hide-details
                 ></v-textarea>
                 <v-btn class="mt-3" variant="tonal" color="primary" @click="exportActiveTheme">
-                  Generate Theme JSON
+                  {{ t('settings.themes.generateJson') }}
                 </v-btn>
               </v-col>
               <v-col cols="12" md="6">
-                <div class="text-subtitle-2 mb-2">Import Shared Theme</div>
+                <div class="text-subtitle-2 mb-2">{{ t('settings.themes.importTitle') }}</div>
                 <v-textarea
                   v-model="themeImportPayload"
                   variant="outlined"
                   rows="8"
                   auto-grow
                   hide-details
-                  placeholder='Paste shared theme JSON here'
+                  :placeholder="t('settings.themes.importPlaceholder')"
                 ></v-textarea>
                 <v-btn class="mt-3" color="primary" @click="importSharedTheme">
-                  Import Theme
+                  {{ t('settings.themes.import') }}
                 </v-btn>
               </v-col>
             </v-row>
@@ -5651,13 +5475,13 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
           <div class="settings-section mb-6">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Image Hosting</div>
+              <div class="text-subtitle-1">{{ t('settings.hosting.title') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                Upload the current screenshot to your own ImgBB setup, then copy the direct image link for forum sharing.
+                {{ t('settings.hosting.body') }}
               </div>
             </div>
             <div class="text-body-2 mb-3">
-              Get your ImgBB API key from
+              {{ t('settings.hosting.getKeyFrom') }}
               <a
                 href="https://api.imgbb.com/"
                 target="_blank"
@@ -5667,11 +5491,11 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               </a>.
             </div>
             <div class="text-caption text-medium-emphasis mb-4">
-              Open that page, sign in if needed, copy your API key, then paste it here.
+              {{ t('settings.hosting.steps') }}
             </div>
             <v-text-field
               v-model="imageHostImgBbApiKey"
-              label="ImgBB API Key"
+              :label="t('settings.hosting.apiKey')"
               variant="outlined"
               density="comfortable"
               type="password"
@@ -5679,7 +5503,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               hide-details
             ></v-text-field>
             <div class="text-caption text-medium-emphasis mt-3">
-              This key stays in local browser storage on this machine. Imgur account upload will need a backend OAuth step, so this first version uses ImgBB only.
+              {{ t('settings.hosting.keyNote') }}
             </div>
             <div class="settings-action-row mt-4">
               <v-btn
@@ -5689,7 +5513,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open ImgBB API Page
+                {{ t('settings.hosting.openApiPage') }}
               </v-btn>
               <v-btn
                 color="primary"
@@ -5698,7 +5522,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 :disabled="!droppedImageSrc || droppedMediaType === 'video' || isImageHostUploadInProgress"
                 @click="uploadImageToImgBbHost"
               >
-                Upload Current Screenshot
+                {{ t('settings.hosting.uploadCurrent') }}
               </v-btn>
               <v-btn
                 variant="tonal"
@@ -5706,36 +5530,36 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 :disabled="!lastUploadedImageUrl"
                 @click="copyUploadedImageLink"
               >
-                Copy Last Link
+                {{ t('settings.hosting.copyLast') }}
               </v-btn>
             </div>
             <v-text-field
               v-model="lastUploadedImageUrl"
-              label="Last uploaded direct link"
+              :label="t('settings.hosting.lastLink')"
               variant="outlined"
               density="comfortable"
               readonly
               class="mt-4"
               hide-details
-              placeholder="Upload a screenshot to fill this in"
+              :placeholder="t('settings.hosting.lastLinkPlaceholder')"
             ></v-text-field>
           </div>
 
           <div class="settings-section">
             <div class="settings-section-header">
-              <div class="text-subtitle-1">Other Settings</div>
+              <div class="text-subtitle-1">{{ t('settings.other.title') }}</div>
               <div class="text-body-2 text-medium-emphasis">
-                More editor defaults and accessibility options can live here as the tool grows.
+                {{ t('settings.other.body') }}
               </div>
             </div>
             <v-btn variant="tonal" color="primary" @click="showSettingsDialog = false; openTutorial()">
-              Reopen Tutorial
+              {{ t('settings.reopenTutorial') }}
             </v-btn>
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="showSettingsDialog = false">Close</v-btn>
+          <v-btn variant="text" @click="showSettingsDialog = false">{{ t('common.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -5743,34 +5567,34 @@ const preventNativePreviewDrag = (event: DragEvent) => {
     <v-dialog v-model="showSaveProjectDialog" max-width="520">
       <v-card>
         <v-card-title class="text-h6">
-          {{ currentProjectId ? 'Save Project' : 'Create Project' }}
+          {{ currentProjectId ? t('project.saveTitle') : t('project.createTitle') }}
         </v-card-title>
         <v-card-text>
           <v-text-field
             v-model="pendingProjectName"
-            label="Project Name"
+            :label="t('project.name')"
             variant="outlined"
             density="comfortable"
             hide-details
             autofocus
           ></v-text-field>
           <div class="text-caption text-medium-emphasis mt-3">
-            Projects are stored locally in this browser on this machine, including the current image and all chat layers.
+            {{ t('project.storageNote') }}
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="closeSaveProjectDialog">Cancel</v-btn>
+          <v-btn variant="text" @click="closeSaveProjectDialog">{{ t('common.cancel') }}</v-btn>
           <v-btn
             v-if="currentProjectId"
             variant="text"
             color="secondary"
             @click="saveProject({ forceNewProject: true })"
           >
-            Save As New
+            {{ t('project.saveAsNew') }}
           </v-btn>
           <v-btn color="primary" variant="text" @click="saveProject()">
-            {{ currentProjectId ? 'Save' : 'Create' }}
+            {{ currentProjectId ? t('common.save') : t('common.create') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -5787,25 +5611,25 @@ const preventNativePreviewDrag = (event: DragEvent) => {
       <div class="effects-drawer-content">
         <div class="d-flex align-center justify-space-between mb-4">
           <div>
-            <div class="text-h6">Image Effects</div>
+            <div class="text-h6">{{ t('effects.title') }}</div>
             <div class="text-body-2 text-medium-emphasis">
-              Keep this panel open while you tweak the canvas.
+              {{ t('effects.subtitle') }}
             </div>
           </div>
-          <v-btn icon="mdi-close" variant="text" @click="showEffectsDialog = false"></v-btn>
+          <v-btn icon="mdi-close" variant="text" :aria-label="t('common.close')" @click="showEffectsDialog = false"></v-btn>
         </div>
 
         <div class="d-flex align-center justify-space-between mb-4">
           <v-chip size="small" variant="tonal" color="primary">
-            {{ imageEffects.length }} active
+            {{ t('effects.activeCount', { n: imageEffects.length }) }}
           </v-chip>
           <v-btn variant="text" color="error" @click="clearImageEffects">
-            Clear All
+            {{ t('effects.clearAll') }}
           </v-btn>
         </div>
 
         <div class="text-body-2 mb-4">
-          Stack texture and finishing layers over the screenshot to push the final mood. Base image is always affected, and each image overlay can opt in or stay clean from its own layer controls.
+          {{ t('effects.intro') }}
         </div>
 
         <div class="effect-preset-list">
@@ -5818,9 +5642,9 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <v-card-text>
               <div class="d-flex align-start justify-space-between ga-4 flex-wrap">
                 <div class="effect-copy">
-                  <div class="text-subtitle-1">{{ preset.name }}</div>
+                  <div class="text-subtitle-1">{{ t(`effects.presets.${preset.id}.name`) }}</div>
                   <div class="text-body-2 text-medium-emphasis">
-                    {{ preset.description }}
+                    {{ t(`effects.presets.${preset.id}.description`) }}
                   </div>
                 </div>
                 <v-btn
@@ -5828,13 +5652,13 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   :variant="isImageEffectActive(preset.id) ? 'flat' : 'tonal'"
                   @click="toggleImageEffect(preset.id)"
                 >
-                  {{ isImageEffectActive(preset.id) ? 'Enabled' : 'Enable' }}
+                  {{ isImageEffectActive(preset.id) ? t('common.enabled') : t('common.enable') }}
                 </v-btn>
               </div>
 
               <div v-if="getImageEffectLayer(preset.id) && preset.supportsOpacity !== false" class="mt-4">
                 <div class="d-flex align-center justify-space-between mb-2">
-                  <span class="text-caption text-medium-emphasis">Opacity</span>
+                  <span class="text-caption text-medium-emphasis">{{ t('common.opacity') }}</span>
                   <span class="text-caption text-medium-emphasis">
                     {{ Math.round((getImageEffectLayer(preset.id)?.opacity || 0) * 100) }}%
                   </span>
@@ -5853,7 +5677,8 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     v-if="preset.supportsSeed"
                     icon="mdi-dice-5-outline"
                     variant="text"
-                    title="Generate a new texture pattern"
+                    :title="t('effects.reroll')"
+                    :aria-label="t('effects.reroll')"
                     @click="rerollImageEffect(preset.id)"
                   ></v-btn>
                 </div>
@@ -5861,7 +5686,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
               <div v-if="getImageEffectLayer(preset.id) && preset.supportsAmount" class="mt-4">
                 <div class="d-flex align-center justify-space-between mb-2">
-                  <span class="text-caption text-medium-emphasis">{{ preset.amountLabel || 'Amount' }}</span>
+                  <span class="text-caption text-medium-emphasis">{{ preset.amountLabel ? t(`effects.presets.${preset.id}.amountLabel`) : t('common.amount') }}</span>
                   <span class="text-caption text-medium-emphasis">
                     {{ Math.round((getImageEffectLayer(preset.id)?.amount ?? preset.defaultAmount ?? 0) * 100) }}%
                   </span>
@@ -5884,12 +5709,12 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
     <v-dialog v-model="showColorDialog" max-width="620">
       <v-card>
-        <v-card-title class="text-h6">Color Selection</v-card-title>
+        <v-card-title class="text-h6">{{ t('colors.title') }}</v-card-title>
         <v-card-text>
           <div class="text-body-2 mb-3">
-            Apply a manual color override to the currently selected text in the chat editor.
+            {{ t('colors.body') }}
           </div>
-          <div class="text-subtitle-2 mb-2">Default Swatches</div>
+          <div class="text-subtitle-2 mb-2">{{ t('colors.defaultSwatches') }}</div>
           <div class="swatch-grid mb-4">
             <button
               v-for="swatch in defaultColorSwatches"
@@ -5903,7 +5728,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             ></button>
           </div>
 
-          <div class="text-subtitle-2 mb-2">Custom Swatches</div>
+          <div class="text-subtitle-2 mb-2">{{ t('colors.customSwatches') }}</div>
           <div v-if="customColorSwatches.length > 0" class="swatch-grid mb-4">
             <button
               v-for="color in customColorSwatches"
@@ -5917,29 +5742,29 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             ></button>
           </div>
           <div v-else class="text-caption text-medium-emphasis mb-4">
-            No custom swatches saved yet.
+            {{ t('colors.noCustom') }}
           </div>
 
           <div class="d-flex align-center ga-3">
             <input v-model="customColorHex" type="color" class="native-color-picker" />
             <v-text-field
               v-model="customColorHex"
-              label="Custom Color"
+              :label="t('colors.customColor')"
               variant="outlined"
               density="comfortable"
               hide-details
             ></v-text-field>
             <v-btn variant="tonal" color="primary" @click="addCustomColorSwatch">
-              Save Swatch
+              {{ t('colors.saveSwatch') }}
             </v-btn>
           </div>
         </v-card-text>
         <v-card-actions>
           <v-btn variant="text" color="error" @click="removeManualColorOverride">
-            Remove Override
+            {{ t('colors.removeOverride') }}
           </v-btn>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="showColorDialog = false">Close</v-btn>
+          <v-btn variant="text" @click="showColorDialog = false">{{ t('common.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -5947,25 +5772,25 @@ const preventNativePreviewDrag = (event: DragEvent) => {
     <v-dialog v-model="showProjectsDialog" max-width="720">
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
-          <span class="text-h6">Projects</span>
+          <span class="text-h6">{{ t('project.listTitle') }}</span>
           <div class="d-flex align-center ga-2 flex-wrap justify-end">
             <v-btn size="small" variant="tonal" prepend-icon="mdi-file-import-outline" @click="triggerProjectFileInput">
-              Import .ssmag
+              {{ t('project.importFile') }}
             </v-btn>
             <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="promptSaveProject">
-              New Project Save
+              {{ t('project.newSave') }}
             </v-btn>
           </div>
         </v-card-title>
         <v-card-text>
           <div v-if="currentProjectName" class="text-body-2 mb-4">
-            Current project: <strong>{{ currentProjectName }}</strong>
+            {{ t('project.current') }} <strong>{{ currentProjectName }}</strong>
           </div>
           <div class="text-caption text-medium-emphasis mb-4">
-            Import exported `.ssmag` files into this browser, or export any saved project to move it between machines.
+            {{ t('project.importExportNote') }}
           </div>
           <div v-if="isProjectsLoading" class="text-medium-emphasis">
-            Loading projects...
+            {{ t('project.loading') }}
           </div>
           <v-list v-else-if="projectRecords.length > 0" density="comfortable" bg-color="transparent">
             <v-list-item
@@ -5978,7 +5803,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               </template>
               <v-list-item-title>{{ project.name }}</v-list-item-title>
               <v-list-item-subtitle>
-                Updated {{ new Date(project.updatedAt).toLocaleString() }}
+                {{ t('project.updatedAt', { date: d(new Date(project.updatedAt), 'long') }) }}
               </v-list-item-subtitle>
               <template v-slot:append>
                 <div class="d-flex align-center">
@@ -5988,12 +5813,14 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     color="primary"
                     @click="loadProject(project.id)"
                   >
-                    Open
+                    {{ t('common.open') }}
                   </v-btn>
                   <v-btn
                     icon="mdi-file-export-outline"
                     size="small"
                     variant="text"
+                    :title="t('project.exportFile')"
+                    :aria-label="t('project.exportFile')"
                     @click="exportProjectFile(project.id)"
                   ></v-btn>
                   <v-btn
@@ -6001,6 +5828,8 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     size="small"
                     variant="text"
                     color="error"
+                    :title="t('common.delete')"
+                    :aria-label="t('common.delete')"
                     @click="requestDeleteProject(project.id, project.name)"
                   ></v-btn>
                 </div>
@@ -6008,36 +5837,36 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             </v-list-item>
           </v-list>
           <div v-else class="text-medium-emphasis">
-            No saved projects yet. Save the current editor state to create one.
+            {{ t('project.none') }}
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="showProjectsDialog = false">Close</v-btn>
+          <v-btn variant="text" @click="showProjectsDialog = false">{{ t('common.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="showDeleteProjectDialog" max-width="440">
       <v-card>
-        <v-card-title class="text-h6">
-          Delete Project?
+        <v-card-title class="text-h6 text-wrap">
+          {{ t('project.deleteTitle') }}
         </v-card-title>
         <v-card-text>
           <div class="mb-2">
-            This will permanently delete
-            <strong>{{ pendingProjectDelete?.name || 'this project' }}</strong>
-            from local browser storage.
+            <i18n-t keypath="project.deleteBody" tag="span" scope="global">
+              <template #name><strong>{{ pendingProjectDelete?.name || t('project.thisProject') }}</strong></template>
+            </i18n-t>
           </div>
           <div class="text-caption text-medium-emphasis">
-            This action cannot be undone unless you exported the project to a `.ssmag` file earlier.
+            {{ t('project.deleteNote') }}
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="closeDeleteProjectDialog">Cancel</v-btn>
+          <v-btn variant="text" @click="closeDeleteProjectDialog">{{ t('common.cancel') }}</v-btn>
           <v-btn color="error" variant="text" @click="confirmDeleteProject">
-            Delete
+            {{ t('common.delete') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -6083,7 +5912,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
           <div class="text-body-2 text-medium-emphasis mb-4">
             {{ sharePromptBody }}
           </div>
-          <div class="text-subtitle-2 mb-2">Choose a share message</div>
+          <div class="text-subtitle-2 mb-2">{{ t('share.chooseMessage') }}</div>
           <v-btn-toggle
             v-model="shareSnippetStyle"
             mandatory
@@ -6092,13 +5921,13 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             divided
             class="mb-4 flex-wrap"
           >
-            <v-btn value="short">Short</v-btn>
-            <v-btn value="casual">Casual</v-btn>
-            <v-btn value="forum">Forum</v-btn>
+            <v-btn value="short">{{ t('share.styles.short') }}</v-btn>
+            <v-btn value="casual">{{ t('share.styles.casual') }}</v-btn>
+            <v-btn value="forum">{{ t('share.styles.forum') }}</v-btn>
           </v-btn-toggle>
           <v-textarea
             :model-value="shareSnippetText"
-            label="Share message"
+            :label="t('share.messageLabel')"
             variant="outlined"
             rows="4"
             auto-grow
@@ -6106,22 +5935,22 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             hide-details
           ></v-textarea>
           <div class="text-caption text-medium-emphasis mt-3">
-            The app link points back to Screenshot Magician so friends can try it immediately.
+            {{ t('share.linkNote') }}
           </div>
           <v-checkbox
             v-model="disableSharePromptOnClose"
             color="primary"
             hide-details
             class="mt-4"
-            label="Don't show this again"
+            :label="t('common.dontShowAgain')"
           ></v-checkbox>
         </v-card-text>
         <v-card-actions class="flex-wrap ga-2">
           <v-btn variant="text" prepend-icon="mdi-link-variant" @click="copyAppShareLink">
-            Copy App Link
+            {{ t('share.copyAppLink') }}
           </v-btn>
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-content-copy" @click="copyShareSnippet">
-            Copy Share Message
+            {{ t('share.copyMessage') }}
           </v-btn>
           <v-btn
             v-if="canUseNativeShare"
@@ -6129,10 +5958,10 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             prepend-icon="mdi-share-variant-outline"
             @click="shareAppNatively"
           >
-            Share
+            {{ t('common.share') }}
           </v-btn>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="closeShareDialog">Close</v-btn>
+          <v-btn variant="text" @click="closeShareDialog">{{ t('common.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -6149,44 +5978,44 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               <v-icon icon="mdi-star-shooting-outline"></v-icon>
             </v-avatar>
           </template>
-          <v-card-title class="text-h6">Screenshot Magician seems useful for you</v-card-title>
+          <v-card-title class="text-h6 text-wrap">{{ t('review.title') }}</v-card-title>
           <v-card-subtitle class="review-request-subtitle">
-            If it has saved you time, a quick review helps other players know it is worth trying.
+            {{ t('review.subtitle') }}
           </v-card-subtitle>
         </v-card-item>
         <v-card-text>
           <div class="review-request-stats">
             <div>
               <strong>{{ reviewPromptMetrics.exportCount }}</strong>
-              <span>exports</span>
+              <span>{{ t('review.exports') }}</span>
             </div>
             <div>
               <strong>{{ reviewPromptMetrics.projectSaveCount }}</strong>
-              <span>project saves</span>
+              <span>{{ t('review.projectSaves') }}</span>
             </div>
             <div>
               <strong>{{ reviewPromptMetrics.sessionCount }}</strong>
-              <span>sessions</span>
+              <span>{{ t('review.sessions') }}</span>
             </div>
           </div>
           <p class="text-body-2 text-medium-emphasis mb-0">
-            No pressure. If now is not the moment, we will wait a good while before asking again.
+            {{ t('review.noPressure') }}
           </p>
           <v-checkbox
             v-model="disableReviewPromptOnClose"
             color="primary"
             hide-details
             class="mt-4"
-            label="Don't ask me for a review again"
+            :label="t('review.dontAskAgain')"
           ></v-checkbox>
         </v-card-text>
         <v-card-actions class="flex-wrap ga-2">
           <v-btn variant="text" @click="closeReviewPrompt">
-            Maybe Later
+            {{ t('review.later') }}
           </v-btn>
           <v-spacer></v-spacer>
           <v-btn color="primary" prepend-icon="mdi-open-in-new" @click="openReviewPage">
-            Open Review Page
+            {{ t('review.open') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -6306,7 +6135,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               v-if="droppedImageSrc && droppedMediaType === 'image'"
               ref="imageElementRef"
               :src="droppedImageSrc" 
-              alt="Dropped Screenshot"
+              :alt="t('canvas.screenshotAlt')"
               class="dropped-image"
               :style="imageStyle as CSSProperties"
               draggable="false"
@@ -6352,8 +6181,8 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               <div class="video-trim-panel-header" @pointerdown="startVideoControlsDrag">
                 <span>{{ videoTrimLabel }}</span>
                 <div class="video-trim-panel-header-actions">
-                  <span>{{ estimatedGifFrameCount }} frames</span>
-                  <v-tooltip v-if="videoControlsDetached" text="Re-anchor video controls" location="top">
+                  <span>{{ t('video.frames', estimatedGifFrameCount) }}</span>
+                  <v-tooltip v-if="videoControlsDetached" :text="t('video.reanchor')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -6375,7 +6204,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                       ></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip v-if="videoControlsCollapsed" text="Export selected range as GIF" location="top">
+                  <v-tooltip v-if="videoControlsCollapsed" :text="t('video.exportGif')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -6388,7 +6217,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                       ></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip v-if="videoControlsCollapsed" text="Export selected range as animated WebP" location="top">
+                  <v-tooltip v-if="videoControlsCollapsed" :text="t('video.exportWebp')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -6401,7 +6230,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                       ></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip :text="videoControlsCollapsed ? 'Expand video controls' : 'Collapse video controls'" location="top">
+                  <v-tooltip :text="videoControlsCollapsed ? t('video.expand') : t('video.collapse')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -6418,32 +6247,32 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               <div class="video-timeline-window-row">
                 <span>{{ videoTimelineViewLabel }}</span>
                 <div class="video-timeline-actions">
-                  <v-tooltip text="Pan earlier" location="top">
+                  <v-tooltip :text="t('video.panEarlier')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-chevron-left" @click="nudgeVideoTimeline(-1)"></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip text="Zoom out" location="top">
+                  <v-tooltip :text="t('video.zoomOut')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-magnify-minus-outline" @click="zoomVideoTimeline('out')"></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip text="Focus on selection" location="top">
+                  <v-tooltip :text="t('video.focusSelection')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-selection-search" @click="focusVideoTimelineOnSelection"></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip text="Show full video" location="top">
+                  <v-tooltip :text="t('video.showFull')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-fit-to-screen-outline" @click="showFullVideoTimeline"></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip text="Zoom in" location="top">
+                  <v-tooltip :text="t('video.zoomIn')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-magnify-plus-outline" @click="zoomVideoTimeline('in')"></v-btn>
                     </template>
                   </v-tooltip>
-                  <v-tooltip text="Pan later" location="top">
+                  <v-tooltip :text="t('video.panLater')" location="top">
                     <template v-slot:activator="{ props }">
                       <v-btn v-bind="props" size="x-small" variant="text" icon="mdi-chevron-right" @click="nudgeVideoTimeline(1)"></v-btn>
                     </template>
@@ -6462,7 +6291,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 @update:model-value="updateVideoTrimRange"
               ></v-range-slider>
               <div class="video-export-controls">
-                <v-tooltip :text="isVideoSelectionPlaying ? 'Pause selection preview' : 'Play selection preview'" location="top">
+                <v-tooltip :text="isVideoSelectionPlaying ? t('video.pausePreview') : t('video.playPreview')" location="top">
                   <template v-slot:activator="{ props }">
                     <v-btn
                       v-bind="props"
@@ -6487,7 +6316,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 ></v-slider>
                 <v-text-field
                   v-model.number="videoExportFps"
-                  label="FPS"
+                  :label="t('video.fps')"
                   class="video-fps-field"
                   type="number"
                   min="1"
@@ -6499,7 +6328,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 ></v-text-field>
                 <v-text-field
                   v-model.number="videoExportQuality"
-                  label="Colors"
+                  :label="t('video.colors')"
                   class="video-colors-field"
                   type="number"
                   min="16"
@@ -6512,7 +6341,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 <v-select
                   v-model="videoGifQualityMode"
                   :items="videoGifQualityModes"
-                  label="GIF Mode"
+                  :label="t('video.gifMode')"
                   class="video-gif-mode-field"
                   :menu-props="{ location: 'top', maxHeight: 240, zIndex: 3600 }"
                   density="compact"
@@ -6533,7 +6362,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                   variant="solo-filled"
                   flat
                 ></v-text-field>
-                <v-tooltip text="Export selected range as GIF" location="top">
+                <v-tooltip :text="t('video.exportGif')" location="top">
                   <template v-slot:activator="{ props }">
                     <v-btn
                       v-bind="props"
@@ -6548,7 +6377,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                     </v-btn>
                   </template>
                 </v-tooltip>
-                <v-tooltip text="Export selected range as animated WebP" location="top">
+                <v-tooltip :text="t('video.exportWebp')" location="top">
                   <template v-slot:activator="{ props }">
                     <v-btn
                       v-bind="props"
@@ -6592,7 +6421,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <img
               v-if="shouldShowSceneImageEffectPreview && sceneImageEffectPreviewDataUrl"
               :src="sceneImageEffectPreviewDataUrl"
-              alt="Scene effect preview"
+              :alt="t('canvas.effectPreviewAlt')"
               class="scene-effect-preview-layer"
               :style="sceneImageEffectPreviewStyle as CSSProperties"
               draggable="false"
@@ -6620,7 +6449,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <!-- Display Placeholder -->
             <div v-if="!droppedImageSrc" class="text-center">
               <v-icon size="x-large" color="grey-darken-1">mdi-paperclip</v-icon>
-              <div class="text-grey-darken-1 mt-2">Click or drag and drop your screenshot or video here</div>
+              <div class="text-grey-darken-1 mt-2">{{ t('canvas.dropHint') }}</div>
             </div>
 
             <!-- Chat Overlay with fixed-width wrapping -->
@@ -7158,36 +6987,65 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
 .editor-toolbar {
   overflow: visible;
-}
-
-.editor-toolbar-compact {
-  min-height: auto !important;
   height: auto !important;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  min-height: 48px;
+  flex: 0 0 auto;
 }
 
-.editor-toolbar-compact :deep(.v-toolbar__content) {
+/* Let the toolbar grow to a second row instead of clipping or overlapping controls. */
+.editor-toolbar :deep(.v-toolbar__content) {
   height: auto !important;
-  min-height: auto !important;
-  align-items: stretch;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  min-height: 48px;
+  padding: 4px 8px;
 }
 
-.toolbar-compact-layout {
+.toolbar-layout {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.toolbar-compact-row {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  column-gap: 12px;
+  row-gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar-button-group {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.toolbar-button-group .v-btn {
+  margin: 0 1px;
+}
+
+.toolbar-fields {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.toolbar-field {
+  flex: 0 1 auto;
+}
+
+.toolbar-field--character {
+  min-width: 190px;
+  max-width: 300px;
+  flex-basis: 260px;
+}
+
+.toolbar-field--number {
+  min-width: 96px;
+  max-width: 132px;
+  flex-basis: 120px;
+}
+
+.settings-language-field {
+  max-width: 320px;
 }
 
 .toolbar-popover {
@@ -7197,24 +7055,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 .toolbar-popover-fields {
   display: grid;
   gap: 10px;
-}
-
-.toolbar-button-group .v-btn {
-  margin: 0 2px;
-}
-
-.toolbar-button-group .v-text-field {
-  margin: 0 4px;
-}
-
-.toolbar-button-group {
-  display: flex;
-  align-items: center; /* Align text fields vertically */
-}
-
-.toolbar-button-group-wrap {
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .resize-handle {
@@ -7261,7 +7101,9 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   display: flex;
   flex-direction: row;
   width: 100%;
-  height: 100%;
+  /* Fill whatever height the (possibly two-row) toolbar leaves. */
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   position: relative; /* Ensure proper stacking context */
   gap: 0;
@@ -7271,7 +7113,9 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   height: 100%;
   padding: 4px;
   flex-shrink: 0;
-  min-width: 0;
+  /* Narrower on small screens so the canvas keeps most of the room. */
+  min-width: 220px;
+  max-width: 24%;
 }
 
 .main-content {
@@ -7288,6 +7132,9 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   height: 100%;
   padding: 4px;
   flex-shrink: 0;
+  /* The resize handle sets a percentage; keep it usable on narrow screens. */
+  min-width: 260px;
+  max-width: 45%;
 }
 
 .swatch-grid {
@@ -7512,13 +7359,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
     grid-template-columns: 1fr;
   }
 
-  .toolbar-compact-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .toolbar-button-group,
-  .toolbar-button-group-wrap {
+  .toolbar-layout {
     justify-content: center;
   }
 }

@@ -1,5 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { ShortcutGroup } from '@/features/magician/types';
+
+const { t } = useI18n();
+
+// Keys prefixed with '@' are translatable names (e.g. '@arrows' -> "Arrow Keys").
+const keyLabel = (key: string) => (key.startsWith('@') ? t(`shortcuts.keyNames.${key.slice(1)}`) : key);
 
 defineProps<{
   modelValue: boolean;
@@ -18,12 +24,12 @@ const closeDialog = () => emit('update:modelValue', false);
     <v-card class="shortcuts-card">
       <v-card-title class="d-flex align-center justify-space-between">
         <div>
-          <div class="text-h6">Keyboard Shortcuts</div>
+          <div class="text-h6">{{ t('shortcuts.title') }}</div>
           <div class="text-body-2 text-medium-emphasis">
-            Faster editing, right where you already work.
+            {{ t('shortcuts.subtitle') }}
           </div>
         </div>
-        <v-btn icon="mdi-close" variant="text" @click="closeDialog"></v-btn>
+        <v-btn icon="mdi-close" variant="text" :aria-label="t('common.close')" @click="closeDialog"></v-btn>
       </v-card-title>
       <v-card-text>
         <div class="shortcuts-grid">
@@ -34,16 +40,16 @@ const closeDialog = () => emit('update:modelValue', false);
             border
             rounded="xl"
           >
-            <div class="text-subtitle-1 mb-3">{{ group.title }}</div>
+            <div class="text-subtitle-1 mb-3">{{ t(group.title) }}</div>
             <div
               v-for="shortcut in group.items"
               :key="`${group.title}-${shortcut.label}`"
               class="shortcut-row"
             >
-              <div class="text-body-2">{{ shortcut.label }}</div>
+              <div class="text-body-2">{{ t(shortcut.label) }}</div>
               <div class="shortcut-keys">
                 <template v-for="(keyPart, index) in shortcut.keys" :key="`${shortcut.label}-${keyPart}-${index}`">
-                  <span class="shortcut-key">{{ keyPart }}</span>
+                  <span class="shortcut-key">{{ keyLabel(keyPart) }}</span>
                   <span v-if="index < shortcut.keys.length - 1" class="shortcut-plus">+</span>
                 </template>
               </div>
@@ -53,10 +59,10 @@ const closeDialog = () => emit('update:modelValue', false);
       </v-card-text>
       <v-card-actions>
         <div class="text-caption text-medium-emphasis px-4">
-          Arrow nudging and +/- zoom affect whichever drag mode is currently active.
+          {{ t('shortcuts.footer') }}
         </div>
         <v-spacer></v-spacer>
-        <v-btn variant="text" @click="closeDialog">Close</v-btn>
+        <v-btn variant="text" @click="closeDialog">{{ t('common.close') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

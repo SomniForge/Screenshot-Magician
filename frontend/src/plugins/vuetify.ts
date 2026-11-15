@@ -4,6 +4,9 @@ import { createVuetify, type ThemeDefinition } from 'vuetify'
 import * as components from 'vuetify/components' // Often needed if not using auto-import plugin
 import * as directives from 'vuetify/directives' // Often needed if not using auto-import plugin
 import '@mdi/font/css/materialdesignicons.css' // Ensure icon CSS is imported
+import { createVueI18nAdapter } from 'vuetify/locale/adapters/vue-i18n'
+import { useI18n } from 'vue-i18n'
+import { i18n } from '@/i18n'
 
 const getContrastColor = (hexColor: string) => {
   const hex = hexColor.replace('#', '');
@@ -197,6 +200,10 @@ const vuetify = createVuetify({
   directives, // Makes directives available (if not using auto-import)
   icons: {
     defaultSet: 'mdi',
+  },
+  // Vuetify's built-in strings follow the app language (see src/i18n).
+  locale: {
+    adapter: createVueI18nAdapter({ i18n, useI18n }),
   },
   // Handle dark theme by default
   theme: {

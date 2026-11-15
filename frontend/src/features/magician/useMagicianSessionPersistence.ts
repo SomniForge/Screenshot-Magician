@@ -1,5 +1,6 @@
 import type { Ref } from 'vue';
 import Cookies from 'js-cookie';
+import { t } from '@/i18n';
 import { DEFAULT_CHAT_LINE_WIDTH, EDITOR_STATE_STORAGE_KEY } from './constants';
 import { loadEditorSessionRecord, saveEditorSessionRecord } from './storage';
 import type { ChatOverlay, ChatTransform, EditorStateSnapshot, PersistedEditorSession } from './types';
@@ -43,7 +44,7 @@ export const useMagicianSessionPersistence = (options: UseMagicianSessionPersist
       window.localStorage.removeItem(EDITOR_STATE_STORAGE_KEY);
       Cookies.remove('editorState');
     } catch (error) {
-      reportError('Session recovery could not be updated in this browser.', error);
+      reportError(t('notices.sessionSaveFailed'), error);
     }
   };
 
@@ -97,7 +98,7 @@ export const useMagicianSessionPersistence = (options: UseMagicianSessionPersist
         return;
       }
     } catch (error) {
-      reportError('We could not restore your previous session from this browser.', error);
+      reportError(t('notices.sessionRestoreFailed'), error);
     }
 
     const legacySavedState = window.localStorage.getItem(EDITOR_STATE_STORAGE_KEY) || Cookies.get('editorState');
@@ -109,7 +110,7 @@ export const useMagicianSessionPersistence = (options: UseMagicianSessionPersist
       window.localStorage.removeItem(EDITOR_STATE_STORAGE_KEY);
       Cookies.remove('editorState');
     } catch (error) {
-      reportError('A saved editor session was found, but it could not be restored.', error);
+      reportError(t('notices.sessionCorrupt'), error);
     }
   };
 

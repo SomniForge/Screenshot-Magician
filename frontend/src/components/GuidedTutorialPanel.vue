@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { TutorialStep } from '@/features/magician/types';
+
+const { t } = useI18n();
 
 defineProps<{
   currentStep: TutorialStep;
@@ -28,9 +31,9 @@ const emit = defineEmits<{
           <v-icon :icon="currentStep.icon" size="28"></v-icon>
         </div>
         <div class="guided-tutorial-title">
-          <div class="text-subtitle-1">{{ currentStep.title }}</div>
+          <div class="text-subtitle-1">{{ t(currentStep.title) }}</div>
           <div class="text-caption text-medium-emphasis">
-            Step {{ stepIndex + 1 }} / {{ steps.length }}
+            {{ t('tutorial.stepOf', { step: stepIndex + 1, total: steps.length }) }}
           </div>
         </div>
         <v-chip
@@ -38,19 +41,19 @@ const emit = defineEmits<{
           :color="isCurrentStepComplete ? 'success' : 'primary'"
           variant="tonal"
         >
-          {{ isCurrentStepComplete ? 'Tried' : 'Try it' }}
+          {{ isCurrentStepComplete ? t('tutorial.tried') : t('tutorial.tryIt') }}
         </v-chip>
       </div>
 
       <div class="text-body-2 guided-tutorial-copy">
-        {{ currentStep.description }}
+        {{ t(currentStep.description) }}
       </div>
 
       <v-sheet class="guided-tutorial-task" border rounded="lg">
-        <div class="text-caption text-medium-emphasis mb-1">Your move</div>
-        <div class="text-body-2">{{ currentStep.task }}</div>
+        <div class="text-caption text-medium-emphasis mb-1">{{ t('tutorial.yourMove') }}</div>
+        <div class="text-body-2">{{ t(currentStep.task) }}</div>
         <div class="text-caption text-medium-emphasis mt-2">
-          {{ currentStep.completionHint }}
+          {{ t(currentStep.completionHint) }}
         </div>
       </v-sheet>
 
@@ -60,7 +63,7 @@ const emit = defineEmits<{
           :key="`${step.title}-dot`"
           type="button"
           :class="['tutorial-progress-dot', { 'is-active': stepIndex === index }]"
-          :aria-label="`Go to tutorial step ${index + 1}`"
+          :aria-label="t('tutorial.goToStep', { step: index + 1 })"
           @click="emit('update:step-index', index)"
         ></button>
       </div>
@@ -68,34 +71,35 @@ const emit = defineEmits<{
       <div class="guided-tutorial-actions">
         <v-checkbox
           :model-value="dontShowTutorialAgain"
-          label="Don't show this again"
+          :label="t('common.dontShowAgain')"
           density="compact"
           hide-details
           @update:model-value="emit('update:dont-show-tutorial-again', Boolean($event))"
         ></v-checkbox>
-        <v-spacer></v-spacer>
-        <v-btn variant="text" @click="emit('close')">
-          Skip
-        </v-btn>
-        <v-btn
-          variant="text"
-          :disabled="stepIndex === 0"
-          @click="emit('back')"
-        >
-          Back
-        </v-btn>
-        <v-btn
-          v-if="currentStep.actionLabel"
-          variant="tonal"
-          color="primary"
-          :class="{ 'tutorial-control-highlight': shouldHighlightActionButton }"
-          @click="emit('run-action')"
-        >
-          {{ currentStep.actionLabel }}
-        </v-btn>
-        <v-btn color="primary" @click="emit('next')">
-          {{ stepIndex === steps.length - 1 ? 'Finish' : 'Next' }}
-        </v-btn>
+        <div class="guided-tutorial-buttons">
+          <v-btn variant="text" @click="emit('close')">
+            {{ t('tutorial.skip') }}
+          </v-btn>
+          <v-btn
+            variant="text"
+            :disabled="stepIndex === 0"
+            @click="emit('back')"
+          >
+            {{ t('tutorial.back') }}
+          </v-btn>
+          <v-btn
+            v-if="currentStep.actionLabel"
+            variant="tonal"
+            color="primary"
+            :class="{ 'tutorial-control-highlight': shouldHighlightActionButton }"
+            @click="emit('run-action')"
+          >
+            {{ t(currentStep.actionLabel) }}
+          </v-btn>
+          <v-btn color="primary" @click="emit('next')">
+            {{ stepIndex === steps.length - 1 ? t('tutorial.finish') : t('tutorial.next') }}
+          </v-btn>
+        </div>
       </div>
     </div>
   </v-slide-y-reverse-transition>
@@ -205,6 +209,14 @@ const emit = defineEmits<{
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 14px;
+}
+
+/* Buttons stay together on one line; with longer translations the checkbox wraps above them instead. */
+.guided-tutorial-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .tutorial-control-highlight {
