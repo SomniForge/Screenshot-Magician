@@ -26,6 +26,12 @@ const changelog = [
                 items: [
                     'Fixed low speech lines (`says [low]:` and `says [lower]:`) being colored gray; they now use the same white as normal speech, matching the game'
                 ]
+            },
+            {
+                type: 'improved',
+                items: [
+                    'Added chat coloring for the Turkish GTA World server: phone calls (`(telefon)` and `[TELEFON]` lines) are colored like English cellphone lines, including white for your own character when your name is set, and `diyor ki:` speech is colored like normal speech'
+                ]
             }
         ]
     },

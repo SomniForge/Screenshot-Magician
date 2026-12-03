@@ -59,6 +59,27 @@ const createHarness = (initialOverlays: ChatOverlay[] = []) => {
 };
 
 describe('useMagicianChatLayers', () => {
+  it('colors Turkish-server phone calls like English ones: yellow for the other party, white for you', () => {
+    const { layers } = createHarness();
+    const overlay = createOverlay();
+    const lineColor = (text: string) => [...new Set(layers.getStyledCharacters(overlay, 0, text).map((c) => c.color))];
+
+    const yellow = 'rgb(251, 247, 36)';
+    const white = 'rgb(255, 255, 255)';
+
+    // Turkish server (sample from a player), with the harness character name "Avery Stone".
+    expect(lineColor('[TELEFON] MorsMutual Operatörü diyor ki: Aracını kaç gün sigortalamak istiyorsun?')).toEqual([yellow]);
+    expect(lineColor('Avery Stone (telefon): 1.')).toEqual([white]);
+    expect(lineColor('Patrick Dunphy (telefon): Yes.')).toEqual([yellow]);
+    expect(lineColor('[TELEFON] Avery Stone diyor ki: Merhaba')).toEqual([white]);
+    expect(lineColor('Avery Stone diyor ki: Merhaba')).toEqual(['rgb(241, 241, 241)']);
+
+    // English server behaviour is unchanged.
+    expect(lineColor('Avery Stone says (cellphone): hello')).toEqual([white]);
+    expect(lineColor('Marcus Hale says (cellphone): hello')).toEqual([yellow]);
+    expect(lineColor('Marcus Hale says [low]: hello')).toEqual(['rgb(241, 241, 241)']);
+  });
+
   it('parses non-empty chat lines and strips GTA timestamp prefixes', () => {
     const { layers } = createHarness();
 

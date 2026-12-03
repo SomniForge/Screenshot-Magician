@@ -1,6 +1,13 @@
 import { t } from '@/i18n';
 import type { ColorMapping } from './types';
 
+// Chat lines come from the GTA World server, so each server language needs its own wording here
+// (independent of the site's UI language). Turkish server phrases are included alongside English:
+//   phone: "Name (telefon): ..." and "[TELEFON] Name diyor ki: ..."; speech: "Name diyor ki: ...".
+
+// Prefix the Turkish server puts before the other party's phone lines; skipped when checking who is speaking.
+export const PHONE_LINE_PREFIX_PATTERN = /^\[TELEFON\]\s*/i;
+
 export const colorMappings: ColorMapping[] = [
   {
     pattern: /^\*\* \[S: .+? \| CH: .+?\]/i,
@@ -8,7 +15,7 @@ export const colorMappings: ColorMapping[] = [
     fullLine: true
   },
   {
-    pattern: /\(cellphone\)/i,
+    pattern: /\(cellphone\)|\(telefon\)|^\[TELEFON\]/i,
     color: 'rgb(251, 247, 36)',
     fullLine: true,
     checkPlayerName: true
@@ -23,7 +30,7 @@ export const colorMappings: ColorMapping[] = [
     color: 'rgb(237, 168, 65)',
     fullLine: true
   },
-  { pattern: /says:|shouts:/i, color: 'rgb(241, 241, 241)' },
+  { pattern: /says:|shouts:|diyor ki:/i, color: 'rgb(241, 241, 241)' },
   { pattern: /\(Car\)/i, color: 'rgb(251, 247, 36)' },
   {
     pattern: /^\*[^\n]* flips a coin and lands it on (?:Tails|Heads) \(\(COIN\)\)/i,

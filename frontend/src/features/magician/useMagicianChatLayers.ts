@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from 'vue';
 import type { AnalyticsParams } from '@/composables/useAnalytics';
 import { t } from '@/i18n';
-import { colorMappings } from './chatColors';
+import { colorMappings, PHONE_LINE_PREFIX_PATTERN } from './chatColors';
 import { DEFAULT_CHAT_LINE_WIDTH } from './constants';
 import { CensorType, type CensoredRegion, type CensoredRegionSummary, type ChatOverlay } from './types';
 
@@ -111,7 +111,8 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
     );
 
     if (cellphonePattern && characterName.value) {
-      const color = text.startsWith(characterName.value)
+      const speaker = text.replace(PHONE_LINE_PREFIX_PATTERN, '');
+      const color = speaker.startsWith(characterName.value)
         ? 'rgb(255, 255, 255)'
         : cellphonePattern.color;
       return colors.fill(color);
