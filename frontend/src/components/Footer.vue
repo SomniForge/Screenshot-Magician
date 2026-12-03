@@ -11,12 +11,24 @@ defineOptions({
 
 const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
-const version = 'v2.2.1-beta';
+const version = 'v2.2.2-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
 
 const changelog = [
+    {
+        version: 'v2.2.2-beta',
+        date: 'DEC-02-2026',
+        changes: [
+            {
+                type: 'fixed',
+                items: [
+                    'Fixed low speech lines (`says [low]:` and `says [lower]:`) being colored gray; they now use the same white as normal speech, matching the game'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.2.1-beta',
         date: 'DEC-02-2026',

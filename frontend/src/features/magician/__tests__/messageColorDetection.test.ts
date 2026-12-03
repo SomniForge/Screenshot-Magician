@@ -59,4 +59,17 @@ describe('Message color detection', () => {
     expect(colors[2]).toBe('rgb(255, 255, 255)');
     expect(colors[3]).toBe('rgb(86, 214, 75)');
   });
+
+  it('colors low and lower speech the same as normal speech', () => {
+    const lines = [
+      '[03:10:01] Sebz says: test',
+      '[03:10:02] Sebz says [low]: test',
+      '[03:10:03] Sebz says [lower]: test',
+      '[03:10:04] Sebz shouts: test'
+    ];
+
+    const colors = lines.map((l) => detectFullLineColor(l));
+
+    expect(new Set(colors)).toEqual(new Set(['rgb(241, 241, 241)']));
+  });
 });

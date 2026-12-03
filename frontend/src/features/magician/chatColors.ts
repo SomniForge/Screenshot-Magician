@@ -41,7 +41,8 @@ export const colorMappings: ColorMapping[] = [
   { pattern: /\bwhispers\b/i, color: 'rgb(237, 168, 65)' },
   { pattern: /\bYou paid\b|\bpaid you\b|\byou gave\b|\bgave you\b|\bYou received\b/i, color: 'rgb(86, 214, 75)' },
   { pattern: /g\)/i, color: 'rgb(255, 255, 0)' },
-  { pattern: /\[low\]:|\[lower\]:/i, color: 'rgb(150, 149, 149)' },
+  // "says [low]:" / "says [lower]:" is ordinary speech in-game, so it shares the speech color.
+  { pattern: /\[low\]:|\[lower\]:/i, color: 'rgb(241, 241, 241)' },
   {
     pattern: /\[!]/,
     color: 'rgb(255, 255, 255)',
@@ -85,11 +86,10 @@ export const defaultSwatchUsageMap = new Map<string, string[]>([
   ['rgb(0, 0, 0)', ['blackBars']],
   ['rgb(214, 207, 140)', ['radio']],
   ['rgb(251, 247, 36)', ['cellphone', 'carChat', 'governmentChat']],
-  ['rgb(241, 241, 241)', ['speech']],
+  ['rgb(241, 241, 241)', ['speech', 'lowChat']],
   ['rgb(194, 163, 218)', ['roleplayAction']],
   ['rgb(237, 168, 65)', ['whispers']],
   ['rgb(86, 214, 75)', ['money', 'paymentMarkers', 'success']],
-  ['rgb(150, 149, 149)', ['lowChat']],
   ['rgb(255, 0, 195)', ['exclamationMarkers']],
   ['rgb(27, 124, 222)', ['infoMarkers']],
   ['rgb(22, 106, 189)', ['gymMarkers']],
