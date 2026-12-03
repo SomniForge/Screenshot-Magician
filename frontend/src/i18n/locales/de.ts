@@ -104,6 +104,9 @@ const de: Messages = {
     colorSelection: 'Auswahl einfärben',
     saveImage: 'Bild speichern',
     saveFrame: 'Aktuelles Videobild speichern',
+    exportFormat: 'Bildformat',
+    formatPngHint: 'Verlustfrei, größere Dateien',
+    formatJpegHint: 'Kleinere Dateien, ideal für Forum-Uploads',
     exportGif: 'GIF exportieren',
     uploadImgbb: 'Auf ImgBB hochladen'
   },

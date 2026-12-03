@@ -103,6 +103,9 @@ const en = {
     colorSelection: 'Color Selection',
     saveImage: 'Save Image',
     saveFrame: 'Save Current Frame',
+    exportFormat: 'Image format',
+    formatPngHint: 'Lossless, larger files',
+    formatJpegHint: 'Smaller files, great for forum uploads',
     exportGif: 'Export GIF',
     uploadImgbb: 'Upload to ImgBB'
   },

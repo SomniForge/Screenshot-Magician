@@ -104,6 +104,9 @@ const ptBR: Messages = {
     colorSelection: 'Cor da seleção',
     saveImage: 'Salvar imagem',
     saveFrame: 'Salvar quadro atual',
+    exportFormat: 'Formato da imagem',
+    formatPngHint: 'Sem perdas, arquivos maiores',
+    formatJpegHint: 'Arquivos menores, ótimo para enviar no fórum',
     exportGif: 'Exportar GIF',
     uploadImgbb: 'Enviar para o ImgBB'
   },

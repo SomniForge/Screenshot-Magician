@@ -11,12 +11,25 @@ defineOptions({
 
 const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
-const version = 'v2.2.0-beta';
+const version = 'v2.2.1-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
 
 const changelog = [
+    {
+        version: 'v2.2.1-beta',
+        date: 'DEC-02-2026',
+        changes: [
+            {
+                type: 'new',
+                items: [
+                    'Added JPEG export: use the small arrow next to the Save Image button to choose PNG or JPEG. JPEG files are about half the size, which makes them quicker to upload to the forum',
+                    'Your chosen format is remembered and also used for ImgBB uploads. PNG stays the default'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.2.0-beta',
         date: 'NOV-14-2026',

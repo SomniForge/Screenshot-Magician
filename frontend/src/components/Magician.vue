@@ -40,12 +40,14 @@ import {
   DEFAULT_IMAGE_MASK_BRUSH_SOFTNESS,
   DEFAULT_IMAGE_MASK_BRUSH_STRENGTH,
   DEFAULT_SELECTED_TEXT,
+  EXPORT_IMAGE_FORMAT_STORAGE_KEY,
   HISTORY_COMMIT_DELAY_MS,
   HISTORY_LIMIT,
   MAX_IMAGE_MASK_BRUSH_SIZE,
   MIN_IMAGE_MASK_BRUSH_SIZE,
   PROJECT_AUTOSAVE_DELAY_MS,
   IMAGE_HOSTING_IMGBB_API_KEY_STORAGE_KEY,
+  JPEG_EXPORT_QUALITY,
   SHARE_PROMPT_ENABLED_STORAGE_KEY,
   SHOW_NAVIGATOR_STORAGE_KEY,
   SMART_GUIDES_ENABLED_STORAGE_KEY,
@@ -176,6 +178,18 @@ const disableReviewPromptOnClose = ref(false);
 const sharePromptContext = ref<'export' | 'upload'>('export');
 const shareSnippetStyle = ref<'short' | 'casual' | 'forum'>('casual');
 const sharePromptEnabled = ref(true);
+
+// Still-image export format (Save image and ImgBB upload). PNG is lossless; JPEG gives much smaller files.
+type ExportImageFormat = 'png' | 'jpeg';
+const EXPORT_IMAGE_FORMATS: Record<ExportImageFormat, { label: string; mimeType: string; extension: string; quality?: number }> = {
+  png: { label: 'PNG', mimeType: 'image/png', extension: 'png' },
+  jpeg: { label: 'JPEG', mimeType: 'image/jpeg', extension: 'jpg', quality: JPEG_EXPORT_QUALITY }
+};
+const EXPORT_IMAGE_FORMAT_ORDER: ExportImageFormat[] = ['png', 'jpeg'];
+const exportImageFormat = ref<ExportImageFormat>('png');
+const isExportFormatMenuOpen = ref(false);
+const isExportImageFormat = (value: unknown): value is ExportImageFormat =>
+  typeof value === 'string' && value in EXPORT_IMAGE_FORMATS;
 const disableSharePromptOnClose = ref(false);
 const editorNoticeVisible = ref(false);
 const editorNoticeMessage = ref('');
@@ -2051,7 +2065,12 @@ const revokeBaseVideoObjectUrl = () => {
   baseVideoObjectUrl = null;
 };
 
-const getExportFileName = () => {
+const saveImageLabel = computed(
+  () =>
+    `${droppedMediaType.value === 'video' ? t('toolbar.saveFrame') : t('toolbar.saveImage')} (${EXPORT_IMAGE_FORMATS[exportImageFormat.value].label})`
+);
+
+const getExportFileName = (extension = EXPORT_IMAGE_FORMATS[exportImageFormat.value].extension) => {
   const projectSegment = currentProjectName.value
     .trim()
     .toLowerCase()
@@ -2059,12 +2078,12 @@ const getExportFileName = () => {
     .replace(/^-+|-+$/g, '');
 
   const dateSegment = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  return `${projectSegment || 'screenshot-magician'}-${dateSegment}.png`;
+  return `${projectSegment || 'screenshot-magician'}-${dateSegment}.${extension}`;
 };
 
-const getGifExportFileName = () => getExportFileName().replace(/\.png$/i, '.gif');
+const getGifExportFileName = () => getExportFileName('gif');
 
-const getWebpExportFileName = () => getExportFileName().replace(/\.png$/i, '.webp');
+const getWebpExportFileName = () => getExportFileName('webp');
 
 const appShareUrl = computed(() => {
   if (typeof window === 'undefined') {
@@ -2962,6 +2981,8 @@ const createExportCanvas = async (sourceOverride?: CanvasImageSource, sourceWidt
 
 const createExportImageBlob = async () => {
   const canvas = await createExportCanvas();
+  // The export canvas is filled black before anything is drawn, so JPEG (no transparency) matches PNG exactly.
+  const { mimeType, quality } = EXPORT_IMAGE_FORMATS[exportImageFormat.value];
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
@@ -2971,7 +2992,7 @@ const createExportImageBlob = async () => {
       }
 
       resolve(result);
-    }, 'image/png');
+    }, mimeType, quality);
   });
 };
 
@@ -3807,7 +3828,7 @@ const saveImage = async () => {
     const blob = await createExportImageBlob();
     downloadBlob(blob, getExportFileName());
     trackEvent('export_image', {
-      export_format: 'png',
+      export_format: exportImageFormat.value,
       ...getAnalyticsContext()
     });
     void recordImageExport('download');
@@ -3856,6 +3877,7 @@ const uploadImageToImgBbHost = async () => {
     trackEvent('upload_image_host', {
       host_provider: uploadResult.provider,
       host_has_direct_url: Boolean(uploadResult.directUrl),
+      export_format: exportImageFormat.value,
       ...getAnalyticsContext()
     });
     void recordImageExport('imgbb');
@@ -4397,6 +4419,19 @@ const loadImageHostingPreferences = () => {
   imageHostImgBbApiKey.value = window.localStorage.getItem(IMAGE_HOSTING_IMGBB_API_KEY_STORAGE_KEY) || '';
 };
 
+const loadExportImageFormatPreference = () => {
+  if (typeof window === 'undefined') return;
+
+  const stored = window.localStorage.getItem(EXPORT_IMAGE_FORMAT_STORAGE_KEY);
+  if (isExportImageFormat(stored)) exportImageFormat.value = stored;
+};
+
+const chooseExportImageFormat = (format: ExportImageFormat) => {
+  if (format === exportImageFormat.value) return;
+  exportImageFormat.value = format;
+  trackEvent('export_format_changed', { export_format: format });
+};
+
 const loadSharePromptPreference = () => {
   if (typeof window === 'undefined') return;
 
@@ -4492,6 +4527,7 @@ onMounted(async () => {
   loadSmartGuidePreferences();
   loadImageHostingPreferences();
   loadSharePromptPreference();
+  loadExportImageFormatPreference();
   initializeReviewPromptTracking();
   loadEditorThemes();
   loadCharacterName();
@@ -4580,6 +4616,11 @@ watch(smartGuideStrength, (value) => {
 watch(imageHostImgBbApiKey, (value) => {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(IMAGE_HOSTING_IMGBB_API_KEY_STORAGE_KEY, value.trim());
+});
+
+watch(exportImageFormat, (value) => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(EXPORT_IMAGE_FORMAT_STORAGE_KEY, value);
 });
 
 watch(sharePromptEnabled, (value) => {
@@ -5068,12 +5109,38 @@ const preventNativePreviewDrag = (event: DragEvent) => {
           ></v-btn>
           <v-btn
             icon="mdi-content-save-outline"
-            v-tooltip:bottom="droppedMediaType === 'video' ? t('toolbar.saveFrame') : t('toolbar.saveImage')"
-            :aria-label="droppedMediaType === 'video' ? t('toolbar.saveFrame') : t('toolbar.saveImage')"
+            v-tooltip:bottom="saveImageLabel"
+            :aria-label="saveImageLabel"
             :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
             :disabled="!droppedImageSrc"
             @click="saveImage"
           ></v-btn>
+          <v-menu v-model="isExportFormatMenuOpen" location="bottom">
+            <template #activator="{ props: formatMenuProps }">
+              <v-btn
+                v-bind="formatMenuProps"
+                class="export-format-toggle"
+                icon="mdi-menu-down"
+                v-tooltip:bottom="{ text: t('toolbar.exportFormat'), disabled: isExportFormatMenuOpen }"
+                :aria-label="t('toolbar.exportFormat')"
+              ></v-btn>
+            </template>
+            <v-list density="compact" :aria-label="t('toolbar.exportFormat')">
+              <v-list-subheader>{{ t('toolbar.exportFormat') }}</v-list-subheader>
+              <v-list-item
+                v-for="format in EXPORT_IMAGE_FORMAT_ORDER"
+                :key="format"
+                :active="exportImageFormat === format"
+                :title="EXPORT_IMAGE_FORMATS[format].label"
+                :subtitle="format === 'png' ? t('toolbar.formatPngHint') : t('toolbar.formatJpegHint')"
+                @click="chooseExportImageFormat(format)"
+              >
+                <template #append>
+                  <v-icon v-if="exportImageFormat === format" icon="mdi-check" size="small"></v-icon>
+                </template>
+              </v-list-item>
+            </v-list>
+          </v-menu>
           <v-btn
             v-if="toolbarTier !== 'compact' || droppedMediaType === 'video'"
             icon="mdi-file-gif-box"
@@ -6993,6 +7060,12 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 }
 
 /* Let the toolbar grow to a second row instead of clipping or overlapping controls. */
+.editor-toolbar .export-format-toggle {
+  width: 20px !important;
+  min-width: 20px !important;
+  margin-left: -4px;
+}
+
 .editor-toolbar :deep(.v-toolbar__content) {
   height: auto !important;
   min-height: 48px;

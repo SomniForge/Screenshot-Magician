@@ -104,6 +104,9 @@ const es: Messages = {
     colorSelection: 'Color de la selección',
     saveImage: 'Guardar imagen',
     saveFrame: 'Guardar fotograma actual',
+    exportFormat: 'Formato de imagen',
+    formatPngHint: 'Sin pérdida, archivos más grandes',
+    formatJpegHint: 'Archivos más pequeños, ideal para subir al foro',
     exportGif: 'Exportar GIF',
     uploadImgbb: 'Subir a ImgBB'
   },

@@ -27,3 +27,6 @@ export const SMART_GUIDES_ENABLED_STORAGE_KEY = 'magicianSmartGuidesEnabled';
 export const SMART_GUIDE_STRENGTH_STORAGE_KEY = 'magicianSmartGuideStrength';
 export const IMAGE_HOSTING_IMGBB_API_KEY_STORAGE_KEY = 'magicianImageHostingImgBbApiKey';
 export const SHARE_PROMPT_ENABLED_STORAGE_KEY = 'magicianSharePromptEnabled';
+export const EXPORT_IMAGE_FORMAT_STORAGE_KEY = 'magicianExportImageFormat';
+// JPEG quality for still exports: high enough that small coloured chat text stays clean.
+export const JPEG_EXPORT_QUALITY = 0.92;

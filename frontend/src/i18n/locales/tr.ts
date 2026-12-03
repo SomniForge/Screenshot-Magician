@@ -105,6 +105,9 @@ const tr: Messages = {
     colorSelection: "Seçimi renklendir",
     saveImage: "Görseli kaydet",
     saveFrame: "Geçerli kareyi kaydet",
+    exportFormat: "Görsel biçimi",
+    formatPngHint: "Kayıpsız, daha büyük dosyalar",
+    formatJpegHint: "Daha küçük dosyalar, foruma yüklemek için ideal",
     exportGif: "GIF dışa aktar",
     uploadImgbb: "ImgBB'ye yükle"
   },

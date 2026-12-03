@@ -104,6 +104,9 @@ const fr: Messages = {
     colorSelection: "Couleur de la sélection",
     saveImage: "Enregistrer l'image",
     saveFrame: "Enregistrer l'image actuelle de la vidéo",
+    exportFormat: "Format d'image",
+    formatPngHint: "Sans perte, fichiers plus lourds",
+    formatJpegHint: "Fichiers plus légers, idéal pour le forum",
     exportGif: "Exporter en GIF",
     uploadImgbb: "Envoyer sur ImgBB"
   },
