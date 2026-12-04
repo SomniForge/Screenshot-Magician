@@ -57,7 +57,6 @@ interface StoredTestimonial {
   moderationHistory: StoredModerationEvent[];
   name: string;
   quote: string;
-  rating: number;
   status: 'approved' | 'pending' | 'rejected';
   visitorId: string;
 }
@@ -68,7 +67,6 @@ export interface PublicTestimonial {
   id: string;
   name: string;
   quote: string;
-  rating: number;
 }
 
 export interface ModerationTestimonial extends PublicTestimonial {
@@ -338,13 +336,11 @@ export class StatsStore {
   addTestimonial(input: {
     name: string;
     quote: string;
-    rating: number;
     visitorId: string;
   }): ModerationTestimonial {
     const visitorId = input.visitorId.trim();
     const name = input.name.trim();
     const quote = input.quote.trim();
-    const rating = Number(input.rating);
 
     if (!visitorId) {
       throw new Error('visitorId is required.');
@@ -356,10 +352,6 @@ export class StatsStore {
 
     if (quote.length < 20 || quote.length > 280) {
       throw new Error('Review text must be between 20 and 280 characters.');
-    }
-
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      throw new Error('Rating must be between 1 and 5 stars.');
     }
 
     const normalizedQuote = quote.toLowerCase();
@@ -397,7 +389,6 @@ export class StatsStore {
       moderationHistory: [],
       name,
       quote,
-      rating,
       status: 'pending',
       visitorId
     };
@@ -549,12 +540,8 @@ export class StatsStore {
   private getTestimonialStats(window: TimeWindow) {
     const testimonialsInWindow = this.testimonials.filter((testimonial) => this.isIsoDateInWindow(testimonial.createdAt, window));
     const approvedInWindow = this.testimonials.filter((testimonial) => testimonial.approvedAt && this.isIsoDateInWindow(testimonial.approvedAt, window));
-    const ratings = testimonialsInWindow.map((testimonial) => testimonial.rating);
 
     return {
-      averageRating: ratings.length > 0
-        ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(2))
-        : 0,
       byStatus: {
         approved: this.testimonials.filter((testimonial) => testimonial.status === 'approved').length,
         pending: this.testimonials.filter((testimonial) => testimonial.status === 'pending').length,
@@ -730,8 +717,7 @@ export class StatsStore {
       createdAt: testimonial.createdAt,
       id: testimonial.id,
       name: testimonial.name,
-      quote: testimonial.quote,
-      rating: testimonial.rating
+      quote: testimonial.quote
     };
   }
 
@@ -796,7 +782,6 @@ export class StatsStore {
               typeof item?.id === 'string'
               && typeof item?.name === 'string'
               && typeof item?.quote === 'string'
-              && typeof item?.rating === 'number'
               && typeof item?.visitorId === 'string'
               && typeof item?.createdAt === 'string'
             )

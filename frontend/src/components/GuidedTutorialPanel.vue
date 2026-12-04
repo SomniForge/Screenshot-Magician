@@ -1,238 +1,246 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { TutorialStep } from '@/features/magician/types';
 
+const GAP = 16;
+const EDGE = 12;
+// Menus open below their button, so the card keeps clear of this much width around it.
+const MENU_HALF_WIDTH = 330;
+
 const { t } = useI18n();
 
-defineProps<{
-  currentStep: TutorialStep;
+const props = defineProps<{
+  canvasHeight: number;
+  canvasWidth: number;
+  isStepComplete: boolean;
+  step: TutorialStep;
+  stepCount: number;
   stepIndex: number;
-  steps: TutorialStep[];
-  isCurrentStepComplete: boolean;
-  dontShowTutorialAgain: boolean;
-  shouldHighlightActionButton: boolean;
+  target: string | null;
 }>();
 
 const emit = defineEmits<{
   (event: 'close'): void;
-  (event: 'back'): void;
-  (event: 'next'): void;
-  (event: 'run-action'): void;
-  (event: 'update:step-index', value: number): void;
-  (event: 'update:dont-show-tutorial-again', value: boolean): void;
+  (event: 'choose-screenshot'): void;
+  (event: 'go-to-step', index: number): void;
 }>();
+
+const cardRef = ref<HTMLElement | null>(null);
+const spot = reactive({ visible: false, left: 0, top: 0, width: 0, height: 0 });
+const card = reactive({ left: 0, top: 0 });
+let frame = 0;
+
+const isFinished = computed(() => props.stepIndex >= props.stepCount);
+const canContinue = computed(() => props.isStepComplete || !props.step.isRequired);
+
+const placeCard = (rect: DOMRect | null, opensMenu: boolean) => {
+  const width = cardRef.value?.offsetWidth ?? 0;
+  const height = cardRef.value?.offsetHeight ?? 0;
+  const maxLeft = window.innerWidth - width - EDGE;
+  const maxTop = window.innerHeight - height - EDGE;
+  let left = (window.innerWidth - width) / 2;
+  let top = rect ? maxTop : (window.innerHeight - height) / 2;
+
+  if (rect) {
+    const isButton = rect.height < 80;
+    const middle = rect.left + rect.width / 2;
+    const besideTop = rect.top + (rect.height - height) / 2;
+
+    if (isButton && window.innerHeight - rect.bottom >= height + GAP) {
+      top = rect.bottom + GAP;
+      left = middle - width / 2;
+      if (opensMenu) {
+        left = middle - MENU_HALF_WIDTH - width;
+        if (left < EDGE) left = middle + MENU_HALF_WIDTH;
+      }
+    } else if (rect.left >= width + GAP + EDGE) {
+      left = rect.left - GAP - width;
+      top = besideTop;
+    } else if (window.innerWidth - rect.right >= width + GAP + EDGE) {
+      left = rect.right + GAP;
+      top = besideTop;
+    }
+  }
+
+  card.left = Math.round(Math.max(EDGE, Math.min(left, maxLeft)));
+  card.top = Math.round(Math.max(EDGE, Math.min(top, maxTop)));
+};
+
+// Follows the highlighted control through resizes, scrolling and layout changes.
+const followTarget = () => {
+  const element = props.target ? document.querySelector(`[data-tour="${props.target}"]`) : null;
+  const rect = element?.getBoundingClientRect() ?? null;
+
+  spot.visible = Boolean(rect);
+  if (rect) {
+    spot.left = rect.left - 6;
+    spot.top = rect.top - 6;
+    spot.width = rect.width + 12;
+    spot.height = rect.height + 12;
+  }
+
+  // On wide screens the character name is a plain field in the toolbar, without a menu.
+  placeCard(rect, Boolean(props.step.opensMenu && element?.matches('button')));
+  frame = window.requestAnimationFrame(followTarget);
+};
+
+onMounted(followTarget);
+onUnmounted(() => window.cancelAnimationFrame(frame));
 </script>
 
 <template>
-  <v-slide-y-reverse-transition>
-    <div class="guided-tutorial-panel">
-      <div class="guided-tutorial-header">
-        <div class="tutorial-icon-wrap">
-          <v-icon :icon="currentStep.icon" size="28"></v-icon>
-        </div>
-        <div class="guided-tutorial-title">
-          <div class="text-subtitle-1">{{ t(currentStep.title) }}</div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t('tutorial.stepOf', { step: stepIndex + 1, total: steps.length }) }}
-          </div>
-        </div>
-        <v-chip
-          size="small"
-          :color="isCurrentStepComplete ? 'success' : 'primary'"
-          variant="tonal"
+  <Teleport to="body">
+    <div
+      v-if="spot.visible"
+      class="tour-spot"
+      :style="{ left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px`, height: `${spot.height}px` }"
+    ></div>
+
+    <section
+      ref="cardRef"
+      class="tour-card"
+      role="dialog"
+      aria-labelledby="tour-title"
+      :style="{ left: `${card.left}px`, top: `${card.top}px` }"
+    >
+      <div class="tour-head">
+        <span v-if="!isFinished">{{ t('tutorial.stepOf', { step: stepIndex + 1, total: stepCount }) }}</span>
+        <span v-if="isStepComplete && !isFinished" class="tour-done">
+          <v-icon icon="mdi-check" size="16"></v-icon>
+          {{ t('tutorial.done') }}
+        </span>
+        <v-btn
+          icon="mdi-close"
+          size="x-small"
+          variant="text"
+          class="tour-close"
+          :title="t('tutorial.end')"
+          :aria-label="t('tutorial.end')"
+          @click="emit('close')"
+        ></v-btn>
+      </div>
+      <div class="tour-progress">
+        <div :style="{ width: `${(Math.min(stepIndex + (isStepComplete ? 1 : 0), stepCount) / stepCount) * 100}%` }"></div>
+      </div>
+
+      <div aria-live="polite">
+        <h2 id="tour-title">{{ t(`tutorial.steps.${step.id}.title`) }}</h2>
+        <p>
+          {{ t(`tutorial.steps.${step.id}.body`, {
+            width: canvasWidth,
+            height: canvasHeight,
+            censor: t('toolbar.censor')
+          }) }}
+        </p>
+      </div>
+
+      <div class="tour-actions">
+        <v-btn v-if="stepIndex > 0 && !isFinished" variant="text" @click="emit('go-to-step', stepIndex - 1)">
+          {{ t('tutorial.back') }}
+        </v-btn>
+        <v-spacer></v-spacer>
+        <v-btn v-if="isFinished" color="#64b5f6" variant="flat" @click="emit('close')">
+          {{ t('tutorial.finish') }}
+        </v-btn>
+        <v-btn
+          v-else-if="step.id === 'screenshot' && !isStepComplete"
+          color="#64b5f6"
+          variant="flat"
+          @click="emit('choose-screenshot')"
         >
-          {{ isCurrentStepComplete ? t('tutorial.tried') : t('tutorial.tryIt') }}
-        </v-chip>
+          {{ t('tutorial.chooseFile') }}
+        </v-btn>
+        <v-btn
+          v-else
+          :disabled="!canContinue"
+          :color="isStepComplete ? '#64b5f6' : undefined"
+          :variant="isStepComplete ? 'flat' : 'tonal'"
+          @click="emit('go-to-step', stepIndex + 1)"
+        >
+          {{ isStepComplete || step.isRequired ? t('tutorial.next') : t('tutorial.skipStep') }}
+        </v-btn>
       </div>
-
-      <div class="text-body-2 guided-tutorial-copy">
-        {{ t(currentStep.description) }}
-      </div>
-
-      <v-sheet class="guided-tutorial-task" border rounded="lg">
-        <div class="text-caption text-medium-emphasis mb-1">{{ t('tutorial.yourMove') }}</div>
-        <div class="text-body-2">{{ t(currentStep.task) }}</div>
-        <div class="text-caption text-medium-emphasis mt-2">
-          {{ t(currentStep.completionHint) }}
-        </div>
-      </v-sheet>
-
-      <div class="tutorial-progress">
-        <button
-          v-for="(step, index) in steps"
-          :key="`${step.title}-dot`"
-          type="button"
-          :class="['tutorial-progress-dot', { 'is-active': stepIndex === index }]"
-          :aria-label="t('tutorial.goToStep', { step: index + 1 })"
-          @click="emit('update:step-index', index)"
-        ></button>
-      </div>
-
-      <div class="guided-tutorial-actions">
-        <v-checkbox
-          :model-value="dontShowTutorialAgain"
-          :label="t('common.dontShowAgain')"
-          density="compact"
-          hide-details
-          @update:model-value="emit('update:dont-show-tutorial-again', Boolean($event))"
-        ></v-checkbox>
-        <div class="guided-tutorial-buttons">
-          <v-btn variant="text" @click="emit('close')">
-            {{ t('tutorial.skip') }}
-          </v-btn>
-          <v-btn
-            variant="text"
-            :disabled="stepIndex === 0"
-            @click="emit('back')"
-          >
-            {{ t('tutorial.back') }}
-          </v-btn>
-          <v-btn
-            v-if="currentStep.actionLabel"
-            variant="tonal"
-            color="primary"
-            :class="{ 'tutorial-control-highlight': shouldHighlightActionButton }"
-            @click="emit('run-action')"
-          >
-            {{ t(currentStep.actionLabel) }}
-          </v-btn>
-          <v-btn color="primary" @click="emit('next')">
-            {{ stepIndex === steps.length - 1 ? t('tutorial.finish') : t('tutorial.next') }}
-          </v-btn>
-        </div>
-      </div>
-    </div>
-  </v-slide-y-reverse-transition>
+    </section>
+  </Teleport>
 </template>
 
 <style scoped>
-.guided-tutorial-panel {
+/* Both sit below Vuetify's menus and dialogs, and the spotlight never blocks the editor. */
+.tour-spot {
   position: fixed;
-  left: 50%;
-  bottom: 20px;
-  z-index: 2200;
-  width: min(720px, calc(100vw - 32px));
-  max-height: min(560px, calc(100vh - 40px));
-  overflow-y: auto;
-  padding: 16px;
+  z-index: 1900;
+  border: 2px solid #64b5f6;
   border-radius: 8px;
-  border: 1px solid rgba(125, 211, 252, 0.42);
-  background: rgba(18, 24, 38, 0.96);
-  color: #f8fafc;
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.42);
-  transform: translateX(-50%);
+  box-shadow: 0 0 0 9999px rgba(8, 10, 12, 0.5);
+  pointer-events: none;
 }
 
-.guided-tutorial-header {
+.tour-card {
+  position: fixed;
+  z-index: 1901;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px 18px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: #1a1c1d;
+  color: #f5f7fa;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.tour-head {
   display: flex;
   align-items: center;
   gap: 12px;
+  color: #a9afb6;
+  font-size: 0.8125rem;
 }
 
-.guided-tutorial-title {
-  min-width: 0;
-  flex: 1;
-}
-
-.guided-tutorial-copy {
-  margin-top: 12px;
-  color: rgba(248, 250, 252, 0.86);
-}
-
-.guided-tutorial-task {
-  margin-top: 14px;
-  padding: 12px;
-  background: rgba(248, 250, 252, 0.08) !important;
-  color: #f8fafc !important;
-  border-color: rgba(148, 163, 184, 0.34) !important;
-}
-
-.guided-tutorial-panel .text-medium-emphasis,
-.guided-tutorial-panel :deep(.text-medium-emphasis) {
-  color: rgba(226, 232, 240, 0.76) !important;
-}
-
-.guided-tutorial-task .text-body-2 {
-  color: #f8fafc !important;
-}
-
-.guided-tutorial-task .text-caption {
-  color: rgba(226, 232, 240, 0.72) !important;
-}
-
-.guided-tutorial-actions :deep(.v-label) {
-  color: #f8fafc !important;
-}
-
-.guided-tutorial-actions :deep(.v-btn--disabled) {
-  color: rgba(226, 232, 240, 0.42) !important;
-}
-
-.tutorial-icon-wrap {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: flex;
+.tour-done {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: rgba(125, 211, 252, 0.13);
-  color: #7dd3fc;
+  gap: 4px;
+  color: #66bb6a;
 }
 
-.tutorial-progress {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+.tour-close {
+  margin: 0 -8px 0 auto;
 }
 
-.tutorial-progress-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.18);
-  cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease;
+.tour-progress {
+  height: 3px;
+  margin: 6px 0 14px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
 }
 
-.tutorial-progress-dot.is-active {
-  background: #7dd3fc;
-  transform: scale(1.2);
+.tour-progress > div {
+  height: 100%;
+  background: #64b5f6;
+  transition: width 0.25s ease;
 }
 
-.guided-tutorial-actions {
+.tour-card h2 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.tour-card p {
+  margin: 6px 0 16px;
+  color: #c9ced4;
+}
+
+.tour-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 14px;
 }
 
-/* Buttons stay together on one line; with longer translations the checkbox wraps above them instead. */
-.guided-tutorial-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.tutorial-control-highlight {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 3px;
-  animation: tutorialControlPulse 1.2s ease-in-out infinite;
-}
-
-@keyframes tutorialControlPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.42);
-  }
-
-  50% {
-    box-shadow: 0 0 0 8px rgba(125, 211, 252, 0.14);
-  }
+.tour-actions :deep(.v-btn) {
+  letter-spacing: 0;
+  text-transform: none;
 }
 </style>

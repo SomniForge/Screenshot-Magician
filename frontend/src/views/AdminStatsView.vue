@@ -339,7 +339,7 @@ const getEventLabel = (event: AdminStatsEvent) => {
             <v-card class="stats-card h-100" rounded="xl">
               <v-card-item>
                 <v-card-title>Testimonials</v-card-title>
-                <v-card-subtitle>Submission volume, status mix, and rating signal.</v-card-subtitle>
+                <v-card-subtitle>Submission volume and status mix.</v-card-subtitle>
               </v-card-item>
               <v-card-text>
                 <div class="testimonial-grid">
@@ -351,7 +351,6 @@ const getEventLabel = (event: AdminStatsEvent) => {
                     <div><span><i class="legend-dot unknown" />Pending</span><strong>{{ formatNumber(stats.testimonials.byStatus.pending) }}</strong></div>
                     <div><span><i class="legend-dot rejected" />Rejected</span><strong>{{ formatNumber(stats.testimonials.byStatus.rejected) }}</strong></div>
                     <div><span>Submitted in window</span><strong>{{ formatNumber(stats.testimonials.submittedInWindow) }}</strong></div>
-                    <div><span>Average rating in window</span><strong>{{ stats.testimonials.averageRating || 'N/A' }}</strong></div>
                   </div>
                 </div>
               </v-card-text>

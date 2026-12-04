@@ -163,14 +163,19 @@ export interface ImageEffectPreset {
   amountStep?: number;
 }
 
+export type TutorialStepId =
+  | 'screenshot' | 'frame' | 'character' | 'paste' | 'parse' | 'move' | 'censor' | 'save' | 'finish';
+
 export interface TutorialStep {
-  title: string;
-  icon: string;
-  description: string;
-  actionLabel?: string;
-  completionHint: string;
-  target: 'toolbar' | 'canvas' | 'utility-panel' | 'chat-panel' | 'effects' | 'project';
-  task: string;
+  id: TutorialStepId;
+  /** Matches a data-tour attribute in the editor; null centers the card. */
+  target: string | null;
+  /** Later steps depend on it, so it can't be skipped. */
+  isRequired?: boolean;
+  /** Moves on by itself once done. */
+  autoAdvance?: boolean;
+  /** The target opens a menu, which the card must not sit under. */
+  opensMenu?: boolean;
 }
 
 export interface ShortcutGroup {

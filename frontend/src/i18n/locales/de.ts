@@ -438,11 +438,6 @@ const de: Messages = {
     imgbbUnavailable: 'ImgBB ist gerade nicht erreichbar.',
     imgbbNotAccepted: 'Der Bild-Host hat den Upload nicht angenommen.',
     clipboardUnavailable: 'Der Zugriff auf die Zwischenablage ist in diesem Browser nicht verfügbar.',
-    demoLoaded: 'Ein Demo-Projekt für das Tutorial wurde geladen.',
-    chatMoveOn: 'Chat-Verschieben ist aktiv. Ziehe den Chat oder verschiebe ihn mit den Pfeiltasten.',
-    demoCensored: 'Ein schwarzer Balken wurde auf den Demo-Satz angewendet.',
-    demoPolished: 'Eine Vignette wurde hinzugefügt und die Demo-Bildüberlagerung ausgewählt.',
-    demoReady: 'Das Demo-Projekt ist fertig. Speichere oder exportiere es, wann immer du willst.',
     projectsLoadFailed: 'Deine gespeicherten Projekte können gerade nicht geladen werden.',
     projectOpenFailed: 'Das Projekt kann gerade nicht geöffnet werden.',
     autosaveFailed: 'Automatisches Speichern fehlgeschlagen. Versuche, das Projekt erneut zu speichern.',
@@ -485,64 +480,50 @@ const de: Messages = {
     censorLabel: 'Zeile {line} · {type}'
   },
   tutorial: {
-    stepOf: 'Schritt {step} / {total}',
-    tried: 'Erledigt',
-    tryIt: 'Ausprobieren',
-    yourMove: 'Du bist dran',
-    goToStep: 'Zu Tutorial-Schritt {step} wechseln',
-    skip: 'Überspringen',
+    stepOf: 'Schritt {step} von {total}',
+    done: 'Erledigt',
+    skipStep: 'Überspringen',
     back: 'Zurück',
     next: 'Weiter',
-    finish: 'Fertig',
-    demoProjectName: 'Tutorial-Demo',
-    demoBadgeName: 'Demo-Abzeichen',
-    demoChatName: 'Demo-Chatentwurf',
+    end: 'Tutorial beenden',
+    finish: 'Loslegen',
+    chooseFile: 'Datei auswählen',
     steps: {
-      demo: {
-        title: 'Demo-Szene erstellen',
-        description: 'Starte mit einem Demo-Projekt, damit du den Editor ausprobieren kannst, ohne deine echte Arbeit zu riskieren.',
-        actionLabel: 'Demo-Projekt laden',
-        completionHint: 'Ein Basis-Screenshot, ein Chat-Entwurf und eine Bildebene erscheinen im Editor.',
-        task: 'Lade das Demo-Projekt und sieh dir dann die Leinwand und die Ebenen-Bereiche an.'
+      screenshot: {
+        title: 'Füge deinen Screenshot hinzu',
+        body: 'Lass uns deinen ersten Screenshot erstellen. Deine Leinwand ist {width} × {height} Pixel groß. Zieh einen GTA-World-Screenshot darauf oder wähle eine Datei aus.'
+      },
+      frame: {
+        title: 'Wähle den Ausschnitt',
+        body: 'Zieh das Bild an die richtige Stelle und zoome mit dem Mausrad, bis es die Leinwand ausfüllt.'
+      },
+      character: {
+        title: 'Gib deinen Charakternamen ein',
+        body: 'Damit färbt der Editor deine eigenen Telefonzeilen weiß, wie im Spiel.'
+      },
+      paste: {
+        title: 'Füge deinen Chatlog ein',
+        body: 'Öffne deine Chatlogs im UCP von GTA World, kopiere die gewünschten Zeilen und füge sie hier ein.'
       },
       parse: {
-        title: 'Chat-Ebene verarbeiten',
-        description: 'Der Chat beginnt als reiner Text. Beim Verarbeiten wird er zu einer gestalteten Ebene, die du auf dem Screenshot verschieben kannst.',
-        actionLabel: 'Demo-Chat verarbeiten',
-        completionHint: 'Der Demo-Chat wird zu einer Ebene, und die GTA-World-Farben werden automatisch angewendet.',
-        task: 'Nutze Verarbeiten oder Strg+Enter, um die Chat-Ebene zu erstellen.'
+        title: 'Bring den Chat auf den Screenshot',
+        body: 'Klick auf diesen Button. Jede Zeile bekommt ihre Farbe aus dem Spiel.'
       },
       move: {
-        title: 'Verschieben und skalieren',
-        description:
-          'Aktiviere das Chat-Verschieben über die hervorgehobene Schaltfläche in der Werkzeugleiste oder doppelklicke direkt auf den Chat in der Leinwand. Ziehe ihn dann, skaliere ihn mit dem Mausrad oder verschiebe ihn mit den Pfeiltasten.',
-        actionLabel: 'Chat-Verschieben aktivieren',
-        completionHint:
-          'Die Schaltfläche zum Verschieben des Chats hat das Nachrichtensymbol mit Schloss. Ein Doppelklick auf den Chat ist der schnellste Weg, es direkt in der Leinwand zu aktivieren.',
-        task: 'Aktiviere das Chat-Verschieben und schiebe die Ebene ein Stück an die gewünschte Stelle.'
+        title: 'Platziere den Chat',
+        body: 'Zieh den Chat an die gewünschte Stelle und ändere seine Größe mit dem Mausrad.'
       },
       censor: {
-        title: 'Sensible Texte zensieren',
-        description:
-          'Markiere Text im Chat-Editor und verberge ihn dann mit den Zensur-Optionen als Balken, Unschärfe oder unsichtbaren Text.',
-        actionLabel: 'Demo-Satz zensieren',
-        completionHint: 'Ein schwarzer Balken wird auf einen Demo-Satz angewendet und erscheint in der Zensurliste.',
-        task: 'Wende die Zensur auf den hervorgehobenen Demo-Satz an.'
+        title: 'Verdecke privaten Text',
+        body: 'Markiere Text in deinem Chatlog und wähle dann {censor} in der Werkzeugleiste.'
       },
-      polish: {
-        title: 'Den letzten Schliff geben',
-        description: 'Effekte und Bildebenen lassen den Screenshot fertig statt flach wirken.',
-        actionLabel: 'Demo-Feinschliff hinzufügen',
-        completionHint: 'Ein Vignetten-Effekt und eine Demo-Bildüberlagerung werden aktiviert, damit du die Ebenen-Einstellungen kennenlernst.',
-        task: 'Sieh dir die Liste der Bildebenen und die Effektanzeige an.'
+      save: {
+        title: 'Speichere deinen Screenshot',
+        body: 'Klick auf diesen Button, um ihn herunterzuladen. Mit dem Pfeil daneben wechselst du zwischen PNG und JPEG.'
       },
       finish: {
-        title: 'Demo abschließen',
-        description:
-          'Du hast jetzt eine komplette Demo-Komposition im Editor. Speichere sie als Projekt oder exportiere ein PNG, wenn du so weit bist.',
-        actionLabel: 'Demo als fertig markieren',
-        completionHint: 'Die Demo bleibt als ungespeichertes Projekt im Editor, damit du weiter experimentieren kannst.',
-        task: 'Beende das Tutorial und bearbeite weiter, oder speichere bzw. exportiere die Demo.'
+        title: 'Dein erster Screenshot ist fertig',
+        body: 'Probier als Nächstes Effekte oder weitere Bilder aus, oder speichere ihn als Projekt, um später weiterzumachen. Über den Hilfe-Button kannst du das Tutorial neu starten.'
       }
     }
   },
@@ -581,110 +562,61 @@ const de: Messages = {
   },
   home: {
     hero: {
-      titleStart: 'Screenshot',
-      titleAccent: 'Magician',
-      lead: 'Verwandle deine Screenshots mit unserem leistungsstarken Editor in perfekte Kompositionen. Speziell für GTA World entwickelt.',
-      tagline: 'Photoshop ersetzen. Zeit sparen. Bessere Ergebnisse erzielen.',
-      getStarted: 'Loslegen',
-      leaveReview: 'Bewertung abgeben',
-      seeReviews: 'Bewertungen & Statistiken'
+      lead: 'Füge deinen Chatlog in einen GTA-World-Screenshot ein, und jede Zeile bekommt ihre Farbe aus dem Spiel. Kostenlos und direkt im Browser.',
+      openEditor: 'Editor öffnen',
+      chatLog: 'Dein Chatlog',
+      result: 'Dein Screenshot'
     },
-    trust: {
-      averageReview: 'Durchschnittliche Bewertung',
-      new: 'Neu',
-      communityReviews: 'Community-Bewertungen',
-      beFirst: 'Sei der Erste',
-      imagesExported: 'Exportierte Bilder'
-    },
-    featured: {
-      title: 'Das sagen Nutzer',
-      averageRating: 'Durchschnittlich {rating}/5',
-      from: 'Ausgewählte Bewertung von {name}',
-      readMore: 'Weitere Bewertungen lesen'
+    figures: {
+      imagesExported: 'Exportierte Bilder',
+      visitors: 'Besucher'
     },
     features: {
-      title: 'Warum wechseln?',
-      subtitle: 'Alles, was du brauchst, nichts, was du nicht brauchst',
+      title: 'Das kannst du machen',
       items: {
-        saveHours: {
-          title: 'Stunden sparen',
-          description: 'Was in Photoshop Minuten dauert, dauert hier 30 Sekunden. Keine Ebenen, keine komplizierten Werkzeuge.'
+        chatColors: {
+          title: 'Automatische Chatfarben',
+          description: 'Gespräche, Aktionen, Telefonate, PMs und Zahlungen werden erkannt und für dich eingefärbt.'
         },
-        chatStyling: {
-          title: 'Sofort gestylter Chat',
-          description: 'Automatische Erkennung und Formatierung der GTA-World-Chatfarben. Kein manuelles Farbwählen mehr.'
+        censor: {
+          title: 'Beliebigen Text zensieren',
+          description: 'Markiere eine Stelle und verdecke sie mit schwarzem Balken, Unschärfe oder unsichtbarem Text.'
         },
-        oneClick: {
-          title: 'Aktionen mit einem Klick',
-          description: 'Zensieren, platzieren und skalieren mit einfachen Klicks und Ziehen. Keine Masken, keine komplizierten Werkzeuge.'
+        layers: {
+          title: 'Bilder und Chat in Ebenen',
+          description: 'Füge weitere Bilder und mehrere Chatblöcke hinzu und verschiebe, skaliere oder sperre sie einzeln.'
         },
-        quickExport: {
-          title: 'Schneller Export',
-          description: 'Exportiere perfekte Screenshots in Sekunden. Kein Speichern mehrerer Dateien, keine Formatumwandlung.'
+        export: {
+          title: 'Bereit zum Posten',
+          description: 'Speichere als PNG oder JPEG, oder lade das Bild in dein ImgBB-Konto hoch und teile den Link.'
         }
       }
     },
     reviews: {
-      title: 'Community-Bewertungen',
-      subtitle: 'Kurze Stimmen von Leuten, die Screenshot Magician für ihre Forum-Screenshots nutzen.',
-      summary: '{rating}/5 aus {n} Bewertung | {rating}/5 aus {n} Bewertungen',
-      beFirst: 'Gib als Erster eine Bewertung ab',
+      title: 'Bewertungen',
+      leave: 'Bewertung abgeben',
       loading: 'Bewertungen werden geladen...',
-      starsAria: '{n} von 5 Sternen',
       empty: 'Noch keine Bewertungen. Schreib die erste und hilf neuen Nutzern, den Editor mit gutem Gefühl auszuprobieren.',
-      unavailableTitle: 'Bewertungen nicht verfügbar',
-      unavailableText: 'Zum Laden und Absenden von Bewertungen muss der Server laufen.',
-      recently: 'Kürzlich'
+      unavailableTitle: 'Bewertungen nicht verfügbar'
     },
     reviewForm: {
       title: 'Kurze Bewertung abgeben',
       subtitle: 'Dein Beitrag wird geprüft, bevor er auf der Startseite erscheint.',
       username: 'Benutzername',
-      rating: 'Bewertung',
       quoteLabel: 'Was hat dir an Screenshot Magician geholfen?',
-      hint: 'Kurz, konkret und hilfreich. Freigegebene Bewertungen erscheinen auf der Startseite.',
       submit: 'Bewertung absenden',
       incomplete: 'Gib deinen Benutzernamen und eine kurze Bewertung ein, damit andere wissen, was dir geholfen hat.',
       submitted: 'Danke für deine Bewertung. Sie wurde zur Prüfung eingereicht.',
       failed: 'Deine Bewertung konnte gerade nicht gespeichert werden.'
     },
-    stats: {
-      title: 'Live-Statistiken der Community',
-      subtitle: 'Echte Nutzungsdaten vom App-Server, automatisch aktualisiert.',
-      updated: 'Aktualisiert um {time}',
-      offlineTitle: 'Statistiken offline',
-      offlineText: 'Für diese Zahlen muss der Server laufen.',
-      cards: {
-        uniqueUsers: { title: 'Eindeutige Nutzer (gesamt)', caption: 'Eindeutige Besucher, die die App erfasst hat' },
-        imagesExported: { title: 'Exportierte Bilder', caption: 'Abgeschlossene PNG-Exporte aus dem Editor' },
-        activeNow: { title: 'Gerade aktiv', caption: 'Aktive Besucher in den letzten zwei Minuten' },
-        uniqueExporters: { title: 'Nutzer mit Export', caption: 'Besucher, die mindestens ein Bild exportiert haben' },
-        totalVisits: { title: 'Besuche gesamt', caption: 'Jeder erfasste Sitzungsstart in der App' },
-        avgExports: { title: 'Ø Exporte pro Nutzer', caption: 'Exportierte Bilder geteilt durch eindeutige Nutzer' }
-      }
-    },
-    comparison: {
-      title: 'Gesparte Zeit',
-      subtitle: 'Bearbeitungen in Sekunden statt Minuten',
-      action: 'Aktion',
-      total: 'Gesamtzeit',
-      minutesRange: '{min}-{max} Min.',
-      seconds: '{n} Sek.',
-      rows: {
-        importPosition: 'Importieren & platzieren',
-        formatChat: 'Chat formatieren',
-        censor: 'Inhalte zensieren',
-        export: 'Exportieren'
-      }
-    },
     support: {
-      kicker: 'Freiwillige Unterstützung',
       title: 'Screenshot Magician ist und bleibt kostenlos.',
       body: 'Wenn dir der Editor Zeit spart und du beim Hosting oder bei der Wartung helfen möchtest, ist Ko-fi der einzige Link für finanzielle Beiträge. Das ist komplett freiwillig und wird nie erwartet.',
       button: 'Auf Ko-fi unterstützen'
     }
   },
   footer: {
+    online: '{n} online',
     kofi: 'Freiwillige Unterstützung auf Ko-fi',
     terms: 'Nutzungsbedingungen',
     privacy: 'Datenschutz',
@@ -817,7 +749,7 @@ const de: Messages = {
             'Wenn du über die Website eine Bewertung abgibst, können die eingegebenen Informationen auf unserem Server gespeichert und öffentlich auf der Startseite angezeigt werden. Dazu kann gehören:',
           items: [
             'Der von dir angegebene Benutzername',
-            'Deine Sternebewertung und dein Bewertungstext',
+            'Dein Bewertungstext',
             'Eine pseudonyme Besucherkennung, um wiederholte Einsendungen zu begrenzen'
           ],
           outro:

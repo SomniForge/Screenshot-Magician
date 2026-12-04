@@ -12,8 +12,6 @@ const props = defineProps<{
   chatOverlays: ChatOverlay[];
   chatlogText: string;
   isRegionSelected: (region: CensoredRegionSummary) => boolean;
-  shouldHighlightCensorControls: boolean;
-  shouldHighlightParseControls: boolean;
 }>();
 
 interface CensoredLinePreviewSegment {
@@ -194,7 +192,8 @@ const emit = defineEmits<{
       <v-textarea
         :model-value="chatlogText"
         :placeholder="activeChatOverlay ? t('chat.placeholderEdit') : t('chat.placeholderNew')"
-        :class="['chatlog-textarea mb-1', { 'tutorial-control-highlight': shouldHighlightParseControls || shouldHighlightCensorControls }]"
+        class="chatlog-textarea mb-1"
+        data-tour="chat-input"
         density="compact"
         variant="outlined"
         hide-details
@@ -244,7 +243,7 @@ const emit = defineEmits<{
     </div>
     <v-sheet
       v-if="activeChatOverlay"
-      :class="['censored-region-panel mb-2', { 'tutorial-control-highlight': shouldHighlightCensorControls }]"
+      class="censored-region-panel mb-2"
       border
       rounded="lg"
     >
@@ -325,7 +324,7 @@ const emit = defineEmits<{
             color="grey-darken-3"
             block
             density="compact"
-            :class="{ 'tutorial-control-highlight': shouldHighlightParseControls }"
+            data-tour="parse"
             @click="emit('parse-chatlog')"
           >
             {{ activeChatOverlay ? t('chat.update') : t('chat.parse') }}
@@ -508,20 +507,4 @@ const emit = defineEmits<{
   margin-bottom: 6px;
 }
 
-.tutorial-control-highlight {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 3px;
-  animation: tutorialControlPulse 1.2s ease-in-out infinite;
-}
-
-@keyframes tutorialControlPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.42);
-  }
-
-  50% {
-    box-shadow: 0 0 0 8px rgba(125, 211, 252, 0.14);
-  }
-}
 </style>

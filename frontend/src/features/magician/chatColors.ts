@@ -116,3 +116,7 @@ export const formatSwatchLabel = (color: string, fallbackLabelKey: 'customSwatch
     ? uses.map((use) => t(`colors.usage.${use}`)).join(' / ')
     : `${t(`colors.${fallbackLabelKey}`)} (${color})`;
 };
+
+/** Color of a chat line by its first matching rule; used by the home page examples. */
+export const getChatLineColor = (text: string) =>
+  colorMappings.find((mapping) => mapping.pattern.test(text))?.color ?? 'rgb(255, 255, 255)';

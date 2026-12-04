@@ -1,6 +1,6 @@
 {
   "name": "sebz-xyz",
-  "version": "2.2.3-beta",
+  "version": "2.3.0-beta",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,63 +1,19 @@
 import type { ShortcutGroup, TutorialStep } from './types';
 
-// Text fields hold i18n message keys (see src/i18n/locales/en.ts); components render them with t().
+// Text lives in src/i18n/locales/*.ts under tutorial.steps.*. The last entry is the closing card, not a step.
 export const tutorialSteps: TutorialStep[] = [
-  {
-    title: 'tutorial.steps.demo.title',
-    icon: 'mdi-image-plus-outline',
-    description: 'tutorial.steps.demo.description',
-    actionLabel: 'tutorial.steps.demo.actionLabel',
-    completionHint: 'tutorial.steps.demo.completionHint',
-    target: 'canvas',
-    task: 'tutorial.steps.demo.task'
-  },
-  {
-    title: 'tutorial.steps.parse.title',
-    icon: 'mdi-message-plus-outline',
-    description: 'tutorial.steps.parse.description',
-    actionLabel: 'tutorial.steps.parse.actionLabel',
-    completionHint: 'tutorial.steps.parse.completionHint',
-    target: 'chat-panel',
-    task: 'tutorial.steps.parse.task'
-  },
-  {
-    title: 'tutorial.steps.move.title',
-    icon: 'mdi-cursor-move',
-    description: 'tutorial.steps.move.description',
-    actionLabel: 'tutorial.steps.move.actionLabel',
-    completionHint: 'tutorial.steps.move.completionHint',
-    target: 'canvas',
-    task: 'tutorial.steps.move.task'
-  },
-  {
-    title: 'tutorial.steps.censor.title',
-    icon: 'mdi-eye-off-outline',
-    description: 'tutorial.steps.censor.description',
-    actionLabel: 'tutorial.steps.censor.actionLabel',
-    completionHint: 'tutorial.steps.censor.completionHint',
-    target: 'chat-panel',
-    task: 'tutorial.steps.censor.task'
-  },
-  {
-    title: 'tutorial.steps.polish.title',
-    icon: 'mdi-image-filter-center-focus',
-    description: 'tutorial.steps.polish.description',
-    actionLabel: 'tutorial.steps.polish.actionLabel',
-    completionHint: 'tutorial.steps.polish.completionHint',
-    target: 'utility-panel',
-    task: 'tutorial.steps.polish.task'
-  },
-  {
-    title: 'tutorial.steps.finish.title',
-    icon: 'mdi-content-save-outline',
-    description: 'tutorial.steps.finish.description',
-    actionLabel: 'tutorial.steps.finish.actionLabel',
-    completionHint: 'tutorial.steps.finish.completionHint',
-    target: 'project',
-    task: 'tutorial.steps.finish.task'
-  }
+  { id: 'screenshot', target: 'canvas', isRequired: true, autoAdvance: true },
+  { id: 'frame', target: 'canvas' },
+  { id: 'character', target: 'character', opensMenu: true },
+  { id: 'paste', target: 'chat-input', isRequired: true },
+  { id: 'parse', target: 'parse', isRequired: true, autoAdvance: true },
+  { id: 'move', target: 'canvas' },
+  { id: 'censor', target: 'chat-input', opensMenu: true },
+  { id: 'save', target: 'save', autoAdvance: true },
+  { id: 'finish', target: null }
 ];
 
+// Text fields hold i18n message keys (see src/i18n/locales/en.ts); components render them with t().
 // Key names starting with "@" are translated (shortcuts.keyNames.*); others are shown literally.
 export const shortcutGroups: ShortcutGroup[] = [
   {

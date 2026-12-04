@@ -31,8 +31,7 @@ import {
   type PendingEditorAction,
   type PortableProjectFile,
   type ProjectRecord,
-  type SwatchEntry,
-  type TutorialStep
+  type SwatchEntry
 } from '@/features/magician/types';
 import {
   DEFAULT_CHAT_LINE_WIDTH,
@@ -51,8 +50,7 @@ import {
   SHARE_PROMPT_ENABLED_STORAGE_KEY,
   SHOW_NAVIGATOR_STORAGE_KEY,
   SMART_GUIDES_ENABLED_STORAGE_KEY,
-  SMART_GUIDE_STRENGTH_STORAGE_KEY,
-  TUTORIAL_DISMISSED_COOKIE
+  SMART_GUIDE_STRENGTH_STORAGE_KEY
 } from '@/features/magician/constants';
 import { tutorialSteps, shortcutGroups } from '@/features/magician/content';
 import { builtInThemeOptions } from '@/features/magician/themeConfig';
@@ -62,6 +60,7 @@ import { loadStoredProject, saveStoredProject } from '@/features/magician/storag
 import { getThemeFamilyId, useMagicianThemes } from '@/features/magician/useMagicianThemes';
 import { useMagicianProjects } from '@/features/magician/useMagicianProjects';
 import { useMagicianSessionPersistence } from '@/features/magician/useMagicianSessionPersistence';
+import { useMagicianTutorial } from '@/features/magician/useMagicianTutorial';
 import { useMagicianChatLayers } from '@/features/magician/useMagicianChatLayers';
 import { useMagicianImageOverlayRuntime } from '@/features/magician/useMagicianImageOverlayRuntime';
 import { useMagicianCanvasInteraction } from '@/features/magician/useMagicianCanvasInteraction';
@@ -145,7 +144,6 @@ const showDeleteProjectDialog = ref(false);
 const showEffectsDialog = ref(false);
 const showSettingsDialog = ref(false);
 const showKeyboardShortcutsDialog = ref(false);
-const showTutorialDialog = ref(false);
 const showNavigator = ref(true);
 const smartGuidesEnabled = ref(true);
 const smartGuideStrength = ref(6);
@@ -156,11 +154,6 @@ const showColorDialog = ref(false);
 const customColorHex = ref('#ffffff');
 const customColorSwatches = ref<string[]>([]);
 const imageEffects = ref<ImageEffectLayer[]>([]);
-const dontShowTutorialAgain = ref(false);
-const tutorialStepIndex = ref(0);
-const tutorialDemoStarted = ref(false);
-const tutorialDemoReady = ref(false);
-const isApplyingTutorialDemoState = ref(false);
 const imageHostImgBbApiKey = ref('');
 const isImageHostUploadInProgress = ref(false);
 const lastUploadedImageUrl = ref('');
@@ -363,7 +356,6 @@ const characterName = ref('');
 
 // Watch character name changes and save to cookie
 watch(characterName, (newValue) => {
-  if (isApplyingTutorialDemoState.value) return;
   Cookies.set('characterName', newValue, { expires: 365 }); // Save for 1 year
 });
 
@@ -3834,7 +3826,12 @@ const saveImage = async () => {
     void recordImageExport('download');
     recordReviewPromptExport();
     showEditorNotice(t('notices.screenshotExported'), 'success');
-    openSharePrompt('export');
+    // The tutorial closes with its own card instead.
+    if (isTutorialActive.value) {
+      markTutorialImageSaved();
+    } else {
+      openSharePrompt('export');
+    }
 
   } catch (error) {
     reportError(t('notices.screenshotExportFailed'), error);
@@ -4057,117 +4054,6 @@ const loadCharacterName = () => {
   }
 };
 
-const createSvgDataUrl = (svg: string) =>
-  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-const tutorialDemoScreenshotSrc = createSvgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#26364f"/>
-      <stop offset="0.58" stop-color="#5f5d71"/>
-      <stop offset="1" stop-color="#14171e"/>
-    </linearGradient>
-    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3d4048"/>
-      <stop offset="1" stop-color="#17191f"/>
-    </linearGradient>
-  </defs>
-  <rect width="1280" height="720" fill="url(#sky)"/>
-  <rect y="455" width="1280" height="265" fill="url(#road)"/>
-  <path d="M0 455h1280" stroke="#d7a35b" stroke-width="5" opacity=".7"/>
-  <path d="M160 720 505 455h112l-160 265zM820 455h104l226 265H944z" fill="#242730" opacity=".9"/>
-  <g opacity=".95">
-    <rect x="92" y="260" width="210" height="195" fill="#1b2230"/>
-    <rect x="112" y="285" width="40" height="44" fill="#f4cc74"/>
-    <rect x="170" y="285" width="40" height="44" fill="#7db4d8"/>
-    <rect x="228" y="285" width="40" height="44" fill="#f4cc74"/>
-    <rect x="114" y="352" width="154" height="24" fill="#ff6b62"/>
-  </g>
-  <g opacity=".92">
-    <rect x="920" y="205" width="205" height="250" fill="#202838"/>
-    <rect x="946" y="237" width="52" height="58" fill="#8dc7e7"/>
-    <rect x="1017" y="237" width="52" height="58" fill="#f0c86c"/>
-    <rect x="946" y="319" width="123" height="48" fill="#293447"/>
-  </g>
-  <g>
-    <rect x="555" y="382" width="226" height="76" rx="12" fill="#111827"/>
-    <rect x="584" y="345" width="168" height="65" rx="14" fill="#253044"/>
-    <circle cx="604" cy="468" r="28" fill="#0d1117"/>
-    <circle cx="733" cy="468" r="28" fill="#0d1117"/>
-    <rect x="606" y="360" width="118" height="42" rx="9" fill="#9cc7e5"/>
-    <rect x="535" y="420" width="270" height="20" rx="10" fill="#d3473e"/>
-  </g>
-  <g opacity=".74">
-    <circle cx="550" cy="170" r="36" fill="#fff4b8"/>
-    <rect x="513" y="170" width="74" height="14" fill="#fff4b8"/>
-  </g>
-  <text x="42" y="58" font-family="Arial Black, Arial, sans-serif" font-size="30" fill="#f8fafc">Demo Scene</text>
-  <text x="42" y="92" font-family="Arial, sans-serif" font-size="18" fill="#dbeafe">Screenshot Magician walkthrough canvas</text>
-</svg>`);
-
-const tutorialDemoOverlaySrc = createSvgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="260" height="88" viewBox="0 0 260 88">
-  <rect width="260" height="88" rx="18" fill="#101820" opacity=".92"/>
-  <rect x="12" y="12" width="236" height="64" rx="14" fill="#192536" stroke="#7dd3fc" stroke-width="2"/>
-  <text x="130" y="40" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="20" fill="#f8fafc">SSMAG</text>
-  <text x="130" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#bae6fd">image overlay layer</text>
-</svg>`);
-
-const tutorialDemoChatText = [
-  '[21:14:11] Avery Stone says: secret code is 4812.',
-  '[21:14:17] * Avery Stone slides a note across the counter.',
-  '[21:14:21] [INFO]: Screenshot Magician colored this marker automatically.',
-  '[21:14:30] (( (PM) Try moving this chat layer with the arrow keys. ))',
-  '[21:14:39] You received $250 from Marcus Hale.'
-].join('\n');
-
-const createTutorialDemoSnapshot = (): EditorStateSnapshot => ({
-  characterName: 'Avery Stone',
-  chatlogText: tutorialDemoChatText,
-  droppedImageSrc: tutorialDemoScreenshotSrc,
-  dropZoneWidth: 1280,
-  dropZoneHeight: 720,
-  imageTransform: { x: 0, y: 0, scale: 1 },
-  imageOverlays: [
-    {
-      id: 'tutorial-overlay-badge',
-      name: t('tutorial.demoBadgeName'),
-      src: tutorialDemoOverlaySrc,
-      sourceWidth: 260,
-      sourceHeight: 88,
-      maskDataUrl: null,
-      transform: { x: 948, y: 42, scale: 0.82 },
-      opacity: 0.92,
-      acceptsEffects: false,
-      isHidden: false,
-      isLocked: false
-    }
-  ],
-  activeImageOverlayId: null,
-  imageEffects: [],
-  chatOverlays: [
-    {
-      id: 'tutorial-chat-main',
-      name: t('tutorial.demoChatName'),
-      rawText: tutorialDemoChatText,
-      parsedLines: [],
-      transform: { x: 52, y: 392, scale: 1 },
-      censoredRegions: [],
-      manualColorRegions: [],
-      lineWidth: 780,
-      isHidden: false,
-      isLocked: false
-    }
-  ],
-  activeChatOverlayId: 'tutorial-chat-main',
-  isImageDraggingEnabled: false,
-  isChatDraggingEnabled: false,
-  showBlackBars: true,
-  selectedText: { ...DEFAULT_SELECTED_TEXT },
-  chatLineWidth: 780
-});
-
 const hasAnyEditorWork = () =>
   Boolean(droppedImageSrc.value)
   || chatlogText.value.trim().length > 0
@@ -4175,224 +4061,33 @@ const hasAnyEditorWork = () =>
   || imageOverlays.value.length > 0
   || imageEffects.value.length > 0;
 
-const startTutorialDemo = () => {
-  const demoSnapshot = createTutorialDemoSnapshot();
-  isApplyingTutorialDemoState.value = true;
-  applyEditorSnapshot(demoSnapshot);
-  currentProjectId.value = null;
-  currentProjectName.value = t('tutorial.demoProjectName');
-  pendingProjectName.value = t('tutorial.demoProjectName');
-  tutorialDemoStarted.value = true;
-  tutorialDemoReady.value = false;
-  showNewSessionDialog.value = false;
-  showUnsavedChangesDialog.value = false;
-  pendingEditorAction.value = null;
-  resetHistoryState(demoSnapshot);
-  scheduleDropzoneScaleCalculation();
-  void nextTick(() => {
-    isApplyingTutorialDemoState.value = false;
-  });
-  showEditorNotice(t('notices.demoLoaded'), 'success');
-};
-
-const currentTutorialStep = computed(() => tutorialSteps[tutorialStepIndex.value]);
-
-const isTutorialActive = computed(() => showTutorialDialog.value);
-
-const tutorialTargetClass = computed(() =>
-  isTutorialActive.value ? `tutorial-target-${currentTutorialStep.value?.target || 'canvas'}` : ''
-);
-
-const isTutorialTarget = (target: TutorialStep['target']) =>
-  isTutorialActive.value && currentTutorialStep.value?.target === target;
-
-const hasParsedTutorialChat = computed(() =>
-  chatOverlays.value.some((overlay) => overlay.id === 'tutorial-chat-main' && overlay.parsedLines.length > 0)
-);
-
-const hasMovedTutorialChat = computed(() => {
-  const overlay = chatOverlays.value.find((item) => item.id === 'tutorial-chat-main');
-  if (!overlay) return false;
-
-  return (
-    overlay.transform.x !== 52
-    || overlay.transform.y !== 392
-    || overlay.transform.scale !== 1
-    || isChatDraggingEnabled.value
-  );
+const {
+  closeTutorial,
+  currentTutorialStep,
+  goToTutorialStep,
+  isTutorialActive,
+  isTutorialStepComplete,
+  markTutorialImageSaved,
+  openTutorial,
+  showTutorialIfNeeded,
+  tutorialStepIndex,
+  tutorialTarget
+} = useMagicianTutorial({
+  activeChatOverlay,
+  characterName,
+  chatOverlays,
+  chatlogText,
+  droppedImageSrc,
+  dropZoneHeight,
+  dropZoneWidth,
+  getAnalyticsContext,
+  hasAnyEditorWork,
+  imageTransform,
+  isChatDraggingEnabled,
+  isImageDraggingEnabled,
+  selectedText,
+  trackEvent
 });
-
-const hasTutorialCensor = computed(() =>
-  chatOverlays.value.some((overlay) => overlay.id === 'tutorial-chat-main' && overlay.censoredRegions.length > 0)
-);
-
-const hasTutorialPolish = computed(() =>
-  imageOverlays.value.length > 0 && imageEffects.value.some((effect) => effect.presetId === 'vignette')
-);
-
-const isCurrentTutorialStepComplete = computed(() => {
-  switch (tutorialStepIndex.value) {
-    case 0:
-      return tutorialDemoStarted.value && Boolean(droppedImageSrc.value);
-    case 1:
-      return hasParsedTutorialChat.value;
-    case 2:
-      return hasMovedTutorialChat.value;
-    case 3:
-      return hasTutorialCensor.value;
-    case 4:
-      return hasTutorialPolish.value;
-    default:
-      return tutorialDemoReady.value;
-  }
-});
-
-const shouldHighlightChatMoveControl = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === 2
-);
-
-const shouldHighlightDemoLoadControl = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === 0
-);
-
-const shouldHighlightParseControls = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === 1
-);
-
-const shouldHighlightCensorControls = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === 3
-);
-
-const shouldHighlightPolishControls = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === 4
-);
-
-const shouldHighlightFinishControls = computed(() =>
-  isTutorialActive.value && tutorialStepIndex.value === tutorialSteps.length - 1
-);
-
-const parseTutorialChat = () => {
-  const tutorialOverlay = chatOverlays.value.find((overlay) => overlay.id === 'tutorial-chat-main');
-  if (!tutorialOverlay) {
-    startTutorialDemo();
-  }
-
-  selectChatOverlay('tutorial-chat-main');
-  chatlogText.value = tutorialDemoChatText;
-  parseChatlog();
-};
-
-const enableTutorialChatMove = () => {
-  if (!hasParsedTutorialChat.value) {
-    parseTutorialChat();
-  }
-
-  selectChatOverlay('tutorial-chat-main');
-  isChatDraggingEnabled.value = true;
-  isImageDraggingEnabled.value = false;
-  showEditorNotice(t('notices.chatMoveOn'), 'info');
-};
-
-const censorTutorialPhrase = () => {
-  if (!hasParsedTutorialChat.value) {
-    parseTutorialChat();
-  }
-
-  const overlay = chatOverlays.value.find((item) => item.id === 'tutorial-chat-main');
-  if (!overlay) return;
-
-  const lineText = overlay.parsedLines[0]?.text ?? '';
-  const phrase = 'secret code';
-  const startOffset = lineText.indexOf(phrase);
-  if (startOffset === -1) return;
-
-  selectChatOverlay(overlay.id);
-  Object.assign(selectedText, {
-    lineIndex: 0,
-    startOffset,
-    endOffset: startOffset + phrase.length,
-    text: phrase
-  });
-  applyCensorType(CensorType.BlackBar);
-  showEditorNotice(t('notices.demoCensored'), 'success');
-};
-
-const addTutorialPolish = () => {
-  if (!hasParsedTutorialChat.value) {
-    parseTutorialChat();
-  }
-
-  if (!imageEffects.value.some((effect) => effect.presetId === 'vignette')) {
-    imageEffects.value.push(cloneImageEffectLayer({
-      presetId: 'vignette',
-      opacity: 0.42,
-      seed: createImageEffectSeed()
-    }));
-  }
-
-  selectImageOverlay('tutorial-overlay-badge');
-  showEditorNotice(t('notices.demoPolished'), 'success');
-};
-
-const markTutorialDemoReady = () => {
-  tutorialDemoReady.value = true;
-  showEditorNotice(t('notices.demoReady'), 'success');
-};
-
-const runTutorialStepAction = () => {
-  switch (tutorialStepIndex.value) {
-    case 0:
-      startTutorialDemo();
-      break;
-    case 1:
-      parseTutorialChat();
-      break;
-    case 2:
-      enableTutorialChatMove();
-      break;
-    case 3:
-      censorTutorialPhrase();
-      break;
-    case 4:
-      addTutorialPolish();
-      break;
-    default:
-      markTutorialDemoReady();
-      break;
-  }
-};
-
-const openTutorial = () => {
-  tutorialStepIndex.value = 0;
-  tutorialDemoStarted.value = currentProjectName.value === t('tutorial.demoProjectName') && Boolean(droppedImageSrc.value);
-  tutorialDemoReady.value = false;
-  showTutorialDialog.value = true;
-  if (!hasAnyEditorWork()) {
-    startTutorialDemo();
-  }
-  trackEvent('tutorial_begin', {
-    ...getAnalyticsContext()
-  });
-};
-
-const closeTutorial = () => {
-  if (dontShowTutorialAgain.value) {
-    Cookies.set(TUTORIAL_DISMISSED_COOKIE, 'true', { expires: 365 });
-  } else {
-    Cookies.remove(TUTORIAL_DISMISSED_COOKIE);
-  }
-
-  showTutorialDialog.value = false;
-};
-
-const showTutorialIfNeeded = () => {
-  const tutorialDismissed = Cookies.get(TUTORIAL_DISMISSED_COOKIE) === 'true';
-  dontShowTutorialAgain.value = tutorialDismissed;
-
-  if (!tutorialDismissed) {
-    openTutorial();
-  }
-};
 
 const loadNavigatorPreference = () => {
   if (typeof window === 'undefined') return;
@@ -4437,25 +4132,6 @@ const loadSharePromptPreference = () => {
 
   const storedPreference = window.localStorage.getItem(SHARE_PROMPT_ENABLED_STORAGE_KEY);
   sharePromptEnabled.value = storedPreference !== 'false';
-};
-
-const goToNextTutorialStep = () => {
-  if (tutorialStepIndex.value >= tutorialSteps.length - 1) {
-    markTutorialDemoReady();
-    trackEvent('tutorial_complete', {
-      total_steps: tutorialSteps.length,
-      ...getAnalyticsContext()
-    });
-    closeTutorial();
-    return;
-  }
-
-  tutorialStepIndex.value += 1;
-};
-
-const goToPreviousTutorialStep = () => {
-  if (tutorialStepIndex.value <= 0) return;
-  tutorialStepIndex.value -= 1;
 };
 
 // Initialize flex layout values to create a stable layout
@@ -4770,17 +4446,14 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 </script>
 
 <template>
-  <div :class="['magician-wrapper', { 'tutorial-active': isTutorialActive }, tutorialTargetClass]">
+  <div class="magician-wrapper">
     <v-toolbar
       ref="toolbarRef"
       density="compact"
       color="surface-variant"
       :class="[
         'editor-toolbar',
-        `editor-toolbar--${toolbarTier}`,
-        {
-          'tutorial-spotlight-target': isTutorialTarget('toolbar') || isTutorialTarget('effects') || isTutorialTarget('project')
-        }
+        `editor-toolbar--${toolbarTier}`
       ]"
     >
       <!--
@@ -4835,7 +4508,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             icon="mdi-content-save-cog-outline"
             v-tooltip:bottom="t('toolbar.saveProject')"
             :aria-label="t('toolbar.saveProject')"
-            :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
             @click="saveCurrentProject"
           ></v-btn>
           <template v-if="toolbarTier !== 'compact'">
@@ -4855,7 +4527,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               icon="mdi-help-circle-outline"
               v-tooltip:bottom="t('toolbar.showTutorial')"
               :aria-label="t('toolbar.showTutorial')"
-              @click="openTutorial"
+              @click="openTutorial()"
             ></v-btn>
           </template>
           <v-menu v-else location="bottom start">
@@ -4870,7 +4542,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             <v-list density="compact">
               <v-list-item prepend-icon="mdi-keyboard-outline" :title="t('toolbar.keyboardShortcuts')" @click="openKeyboardShortcuts"></v-list-item>
               <v-list-item prepend-icon="mdi-cog-outline" :title="t('toolbar.settings')" @click="showSettingsDialog = true"></v-list-item>
-              <v-list-item prepend-icon="mdi-help-circle-outline" :title="t('toolbar.showTutorial')" @click="openTutorial"></v-list-item>
+              <v-list-item prepend-icon="mdi-help-circle-outline" :title="t('toolbar.showTutorial')" @click="openTutorial()"></v-list-item>
             </v-list>
           </v-menu>
         </div>
@@ -4883,6 +4555,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             hide-details
             variant="solo-filled"
             flat
+            data-tour="character"
             class="toolbar-field toolbar-field--character"
             prepend-inner-icon="mdi-account"
             @input="reparseChatOverlays"
@@ -4932,6 +4605,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 v-bind="props"
                 v-tooltip:bottom="{ text: t('toolbar.characterName'), disabled: toolbarTier !== 'compact' }"
                 :aria-label="t('toolbar.characterName')"
+                data-tour="character"
                 prepend-icon="mdi-account"
                 append-icon="mdi-chevron-down"
                 class="text-none"
@@ -5029,7 +4703,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             v-tooltip:bottom="t('toolbar.chatDrag')"
             :aria-label="t('toolbar.chatDrag')"
             :aria-pressed="isChatDraggingEnabled"
-            :class="{ 'tutorial-control-highlight': shouldHighlightChatMoveControl }"
             :color="isChatDraggingEnabled ? 'primary' : undefined"
             @click="toggleChatDrag"
           ></v-btn>
@@ -5050,7 +4723,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             prepend-icon="mdi-image-filter-center-focus"
             append-icon="mdi-chevron-down"
             class="text-none"
-            :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
             :color="imageEffects.length > 0 ? 'primary' : undefined"
             @click="showEffectsDialog = true"
           >
@@ -5065,7 +4737,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
                 prepend-icon="mdi-eye-off"
                 append-icon="mdi-chevron-down"
                 class="text-none"
-                :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
+                data-tour="censor"
                 :disabled="selectedText.lineIndex === -1"
               >
                 <span v-if="toolbarTier !== 'compact'">{{ t('toolbar.censor') }}</span>
@@ -5103,7 +4775,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             icon="mdi-palette-outline"
             v-tooltip:bottom="t('toolbar.colorSelection')"
             :aria-label="t('toolbar.colorSelection')"
-            :class="{ 'tutorial-control-highlight': shouldHighlightCensorControls }"
             :disabled="selectedText.lineIndex === -1"
             @click="openColorDialog"
           ></v-btn>
@@ -5111,7 +4782,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
             icon="mdi-content-save-outline"
             v-tooltip:bottom="saveImageLabel"
             :aria-label="saveImageLabel"
-            :class="{ 'tutorial-control-highlight': shouldHighlightFinishControls }"
+            data-tour="save"
             :disabled="!droppedImageSrc"
             @click="saveImage"
           ></v-btn>
@@ -5227,19 +4898,17 @@ const preventNativePreviewDrag = (event: DragEvent) => {
     </v-dialog>
 
     <GuidedTutorialPanel
-      v-if="showTutorialDialog && currentTutorialStep"
-      :current-step="currentTutorialStep"
+      v-if="isTutorialActive"
+      :canvas-height="dropZoneHeight || 600"
+      :canvas-width="dropZoneWidth || 800"
+      :is-step-complete="isTutorialStepComplete"
+      :step="currentTutorialStep"
+      :step-count="tutorialSteps.length - 1"
       :step-index="tutorialStepIndex"
-      :steps="tutorialSteps"
-      :is-current-step-complete="isCurrentTutorialStepComplete"
-      :dont-show-tutorial-again="dontShowTutorialAgain"
-      :should-highlight-action-button="shouldHighlightDemoLoadControl || shouldHighlightParseControls || shouldHighlightCensorControls || shouldHighlightPolishControls || shouldHighlightFinishControls"
+      :target="tutorialTarget"
+      @choose-screenshot="triggerFileInput"
       @close="closeTutorial"
-      @back="goToPreviousTutorialStep"
-      @next="goToNextTutorialStep"
-      @run-action="runTutorialStepAction"
-      @update:step-index="tutorialStepIndex = $event"
-      @update:dont-show-tutorial-again="dontShowTutorialAgain = $event"
+      @go-to-step="goToTutorialStep"
     />
 
     <KeyboardShortcutsDialog
@@ -6104,7 +5773,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
     <!-- Row takes remaining height and full width. Padding applied here. -->
     <div class="layout-container pa-2" ref="parentRowRef">
       <div
-        :class="['utility-panel', { 'tutorial-spotlight-target': isTutorialTarget('utility-panel') || isTutorialTarget('project') }]"
+        class="utility-panel"
         :style="{ width: `${utilityPanelWidth}px` }"
       >
         <UtilitySidebar
@@ -6123,8 +5792,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
           :minimap-size="minimapSize"
           :minimap-viewport="minimapViewport"
           :project-status-message="projectStatusMessage"
-          :should-highlight-finish-controls="shouldHighlightFinishControls"
-          :should-highlight-polish-controls="shouldHighlightPolishControls"
           :show-image-minimap="showImageMinimap"
           :utility-panel-scroll-ref-setter="setUtilityPanelScrollElement"
           @trigger-image-overlay-input="triggerImageOverlayInput"
@@ -6150,12 +5817,13 @@ const preventNativePreviewDrag = (event: DragEvent) => {
 
       <div
         ref="contentAreaRef"
-        :class="['main-content', { 'tutorial-spotlight-target': isTutorialTarget('canvas') }]"
+        class="main-content"
       >
         <!-- Add aspect ratio container to enforce proper ratio -->
         <div class="aspect-ratio-container" :style="aspectRatioContainerStyle">
           <v-sheet 
             ref="dropZoneRef"
+            data-tour="canvas"
             class="drop-zone d-flex align-center justify-center pa-0"
             :class="{ 
               'is-dragging-over': isDraggingOverDropZone,
@@ -6525,7 +6193,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
               v-show="overlay.parsedLines.length > 0 && droppedImageSrc && !overlay.isHidden"
               :ref="(element) => setChatOverlayElement(overlay.id, element)"
               :key="`${overlay.id}-${renderKey}`"
-              :class="['chat-overlay', { 'tutorial-control-highlight': shouldHighlightChatMoveControl && overlay.id === activeChatOverlayId }]"
+              class="chat-overlay"
               @pointerdown.stop="handleChatMouseDown($event, overlay.id)"
               @dblclick.stop.prevent="enableChatDragFromCanvas($event, overlay.id)"
               @wheel="handleChatWheel($event, overlay.id)"
@@ -6564,7 +6232,7 @@ const preventNativePreviewDrag = (event: DragEvent) => {
       <!-- Right side chatlog panel -->
       <div
         ref="chatPanelRef"
-        :class="['chatlog-panel', { 'tutorial-spotlight-target': isTutorialTarget('chat-panel') }]"
+        class="chatlog-panel"
         :style="{ width: chatPanelFlexBasis }"
       >
         <ChatEditorPanel
@@ -6574,8 +6242,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
           :chat-overlays="chatOverlays"
           :chatlog-text="chatlogText"
           :is-region-selected="isRegionSelected"
-          :should-highlight-censor-controls="shouldHighlightCensorControls"
-          :should-highlight-parse-controls="shouldHighlightParseControls"
           @update:chatlog-text="chatlogText = $event"
           @start-new-chat-layer="startNewChatLayer"
           @select-chat-overlay="selectChatOverlay"
@@ -7234,61 +6900,6 @@ const preventNativePreviewDrag = (event: DragEvent) => {
   overflow-y: auto;
   padding: 20px 18px 24px;
   background: rgb(var(--v-theme-surface));
-}
-
-.tutorial-active .layout-container,
-.tutorial-active .editor-toolbar {
-  transition: filter 0.2s ease, opacity 0.2s ease;
-}
-
-.tutorial-active .layout-container > :not(.tutorial-spotlight-target),
-.tutorial-active .editor-toolbar:not(.tutorial-spotlight-target) {
-  filter: saturate(0.6) brightness(0.62);
-  opacity: 0.72;
-}
-
-.tutorial-spotlight-target {
-  position: relative;
-  z-index: 12;
-  outline: 3px solid rgba(125, 211, 252, 0.96);
-  outline-offset: -3px;
-  box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.28), 0 0 32px rgba(125, 211, 252, 0.5);
-}
-
-.editor-toolbar.tutorial-spotlight-target {
-  z-index: 13;
-}
-
-.tutorial-target-effects .editor-toolbar {
-  animation: tutorialPulse 1.4s ease-in-out infinite;
-}
-
-.tutorial-control-highlight {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 3px;
-  animation: tutorialControlPulse 1.2s ease-in-out infinite;
-}
-
-@keyframes tutorialPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.35);
-  }
-
-  50% {
-    box-shadow: 0 0 0 6px rgba(125, 211, 252, 0.12);
-  }
-}
-
-@keyframes tutorialControlPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.42);
-  }
-
-  50% {
-    box-shadow: 0 0 0 8px rgba(125, 211, 252, 0.14);
-  }
 }
 
 .settings-section + .settings-section {

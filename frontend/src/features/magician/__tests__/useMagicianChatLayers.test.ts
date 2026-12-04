@@ -2,7 +2,7 @@ import { computed, reactive, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CHAT_LINE_WIDTH } from '../constants';
 import { CensorType, type ChatOverlay } from '../types';
-import { useMagicianChatLayers } from '../useMagicianChatLayers';
+import { normalizeChatText, useMagicianChatLayers } from '../useMagicianChatLayers';
 
 const createOverlay = (overrides: Partial<ChatOverlay> = {}): ChatOverlay => ({
   id: 'overlay-1',
@@ -18,7 +18,7 @@ const createOverlay = (overrides: Partial<ChatOverlay> = {}): ChatOverlay => ({
   ...overrides
 });
 
-const createHarness = (initialOverlays: ChatOverlay[] = []) => {
+const createHarness = (initialOverlays: ChatOverlay[] = [], chatlogText = ref('')) => {
   const activeChatOverlayId = ref<string | null>(initialOverlays[0]?.id ?? null);
   const chatOverlays = ref<ChatOverlay[]>(initialOverlays);
   const selectedText = reactive({
@@ -37,7 +37,7 @@ const createHarness = (initialOverlays: ChatOverlay[] = []) => {
     characterName: ref('Avery Stone'),
     chatLineWidth: ref(DEFAULT_CHAT_LINE_WIDTH),
     chatOverlays,
-    chatlogText: ref(''),
+    chatlogText,
     createDefaultChatTransform: () => ({ x: 24, y: 32, scale: 1 }),
     createOverlayId: () => `overlay-${chatOverlays.value.length + 1}`,
     getAnalyticsContext: () => ({ source: 'unit-test' }),
@@ -86,6 +86,46 @@ describe('useMagicianChatLayers', () => {
     expect(layers.parseChatText('[22:14:03] Avery Stone says: Hello\n\n* waves')).toEqual([
       { id: 0, text: 'Avery Stone says: Hello' },
       { id: 1, text: '* waves' }
+    ]);
+  });
+
+  it('joins timestamps copied from the UCP to the message below them', () => {
+    const copied = [
+      '00:47:22', '[!] Dylan Foster says (to Adrian Ozuna): Charles.',
+      '00:48:49', 'Mikhail Zorin shouts: Can I ask what I did?',
+      '00:49:42', '* Mikhail Zorin hops out the car.',
+      '00:52:03', '(( (209) Adrian Ozuna: not on my screen ))',
+      '00:54:16'
+    ].join('\n');
+    const chatlogText = ref(copied);
+    const { chatOverlays, layers } = createHarness([], chatlogText);
+
+    layers.parseChatlog();
+
+    expect(chatOverlays.value[0].parsedLines.map((line) => line.text)).toEqual([
+      '[!] Dylan Foster says (to Adrian Ozuna): Charles.',
+      'Mikhail Zorin shouts: Can I ask what I did?',
+      '* Mikhail Zorin hops out the car.',
+      '(( (209) Adrian Ozuna: not on my screen ))'
+    ]);
+    // The editor shows one message per line, so a selected line is the line that gets censored.
+    expect(chatlogText.value.split('\n')[1]).toBe('[00:48:49] Mikhail Zorin shouts: Can I ask what I did?');
+    expect(normalizeChatText(chatlogText.value)).toBe(chatlogText.value);
+  });
+
+  it('keeps censoring on its message when lines move', () => {
+    const overlay = createOverlay({
+      rawText: 'Avery Stone says: secret',
+      parsedLines: [{ id: 0, text: 'Avery Stone says: secret' }],
+      censoredRegions: [{ lineIndex: 0, startOffset: 18, endOffset: 24, type: CensorType.BlackBar }]
+    });
+    const chatlogText = ref('00:47:22\n* Avery Stone waves.\n\n00:47:30\nAvery Stone says: secret');
+    const { chatOverlays, layers } = createHarness([overlay], chatlogText);
+
+    layers.parseChatlog();
+
+    expect(chatOverlays.value[0].censoredRegions).toEqual([
+      { lineIndex: 1, startOffset: 18, endOffset: 24, type: CensorType.BlackBar }
     ]);
   });
 

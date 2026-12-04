@@ -438,11 +438,6 @@ const fr: Messages = {
     imgbbUnavailable: "ImgBB est indisponible pour le moment.",
     imgbbNotAccepted: "L'hébergeur d'images n'a pas accepté l'envoi.",
     clipboardUnavailable: "L'accès au presse-papiers n'est pas disponible dans ce navigateur.",
-    demoLoaded: "Un projet de démonstration a été chargé pour le tutoriel.",
-    chatMoveOn: "Mode déplacement du chat activé. Faites glisser le chat ou utilisez les flèches pour l'ajuster.",
-    demoCensored: "Une bande noire a été appliquée à la phrase de démonstration.",
-    demoPolished: "Une vignette a été ajoutée et l'image de démonstration sélectionnée.",
-    demoReady: "Le projet de démonstration est prêt. Enregistrez-le ou exportez-le quand vous voulez.",
     projectsLoadFailed: "Impossible de charger vos projets enregistrés pour le moment.",
     projectOpenFailed: "Impossible d'ouvrir ce projet pour le moment.",
     autosaveFailed: "Échec de l'enregistrement automatique. Essayez d'enregistrer le projet à nouveau.",
@@ -485,64 +480,50 @@ const fr: Messages = {
     censorLabel: "Ligne {line} · {type}"
   },
   tutorial: {
-    stepOf: "Étape {step} / {total}",
-    tried: "Essayé",
-    tryIt: "À vous",
-    yourMove: "À vous de jouer",
-    goToStep: "Aller à l'étape {step} du tutoriel",
-    skip: "Passer",
+    stepOf: "Étape {step} sur {total}",
+    done: "Terminé",
+    skipStep: "Passer l'étape",
     back: "Retour",
     next: "Suivant",
-    finish: "Terminer",
-    demoProjectName: "Démo du tutoriel",
-    demoBadgeName: "Badge de démo",
-    demoChatName: "Brouillon de chat de démo",
+    end: "Quitter le tutoriel",
+    finish: "Commencer à éditer",
+    chooseFile: "Choisir un fichier",
     steps: {
-      demo: {
-        title: "Créer une scène de démo",
-        description: "Commencez avec un projet de démonstration pour tester l'éditeur sans risquer votre vrai travail.",
-        actionLabel: "Charger le projet de démo",
-        completionHint: "Une capture de base, un brouillon de chat et un calque d'image vont apparaître dans l'éditeur.",
-        task: "Chargez le projet de démonstration, puis observez le canevas et les panneaux de calques."
+      screenshot: {
+        title: "Ajoutez votre capture",
+        body: "Créons votre première capture. Votre canevas fait {width} × {height} pixels. Déposez-y une capture GTA World ou choisissez un fichier."
+      },
+      frame: {
+        title: "Cadrez l'image",
+        body: "Faites glisser l'image pour la placer et utilisez la molette pour zoomer jusqu'à remplir le canevas."
+      },
+      character: {
+        title: "Saisissez le nom de votre personnage",
+        body: "L'éditeur s'en sert pour afficher vos propres lignes de téléphone en blanc, comme en jeu."
+      },
+      paste: {
+        title: "Collez votre journal de chat",
+        body: "Ouvrez vos journaux de chat sur l'UCP de GTA World, copiez les lignes voulues et collez-les ici."
       },
       parse: {
-        title: "Analyser un calque de chat",
-        description: "Le chat commence sous forme de texte brut. L'analyse le transforme en calque stylisé et déplaçable sur la capture.",
-        actionLabel: "Analyser le chat de démo",
-        completionHint: "Le chat de démonstration devient un calque et les couleurs GTA World sont appliquées automatiquement.",
-        task: "Utilisez Analyser ou Ctrl+Entrée pour créer le calque de chat."
+        title: "Ajoutez le chat à votre capture",
+        body: "Appuyez sur ce bouton. Chaque ligne prend sa couleur du jeu."
       },
       move: {
-        title: "Déplacer et redimensionner",
-        description:
-          "Activez le déplacement du chat avec le bouton mis en évidence dans la barre d'outils, ou double-cliquez directement sur le chat dans le canevas. Ensuite, faites-le glisser, utilisez la molette pour le redimensionner ou les flèches pour l'ajuster.",
-        actionLabel: "Activer le déplacement du chat",
-        completionHint:
-          "Le bouton de déplacement du chat a l'icône de message avec un cadenas. Double-cliquer sur le chat est le moyen le plus rapide de l'activer depuis le canevas.",
-        task: "Activez le déplacement du chat, puis déplacez légèrement le calque à l'endroit voulu."
+        title: "Placez le chat",
+        body: "Faites glisser le chat où vous voulez et utilisez la molette pour le redimensionner."
       },
       censor: {
-        title: "Censurer du texte sensible",
-        description:
-          "Sélectionnez du texte dans l'éditeur de chat, puis utilisez les options de censure pour le masquer avec une bande, un flou ou du texte invisible.",
-        actionLabel: "Censurer la phrase de démo",
-        completionHint: "Une bande noire est appliquée à une phrase de démonstration, qui apparaît dans la liste des censures.",
-        task: "Appliquez la censure à la phrase de démonstration mise en évidence."
+        title: "Masquez le texte privé",
+        body: "Sélectionnez du texte dans votre journal de chat, puis choisissez {censor} dans la barre d'outils."
       },
-      polish: {
-        title: "Ajouter des finitions",
-        description: "Les effets et les calques d'image donnent à la capture un rendu fini plutôt que plat.",
-        actionLabel: "Ajouter les finitions de démo",
-        completionHint: "Un effet de vignette et une image de démonstration sont activés pour que vous puissiez découvrir les réglages des calques.",
-        task: "Parcourez la liste des calques d'image et l'indicateur d'effets."
+      save: {
+        title: "Enregistrez votre capture",
+        body: "Appuyez sur ce bouton pour la télécharger. La flèche à côté permet de choisir entre PNG et JPEG."
       },
       finish: {
-        title: "Terminer la démo",
-        description:
-          "Vous avez maintenant une composition de démonstration complète dans l'éditeur. Enregistrez-la comme projet ou exportez un PNG quand vous êtes prêt.",
-        actionLabel: "Marquer la démo comme prête",
-        completionHint: "La démo reste dans l'éditeur sous forme de projet non enregistré, pour que vous puissiez continuer à expérimenter.",
-        task: "Terminez le tutoriel, puis continuez à modifier ou enregistrez/exportez la démo."
+        title: "Votre première capture est prête",
+        body: "Essayez maintenant d'ajouter des effets ou d'autres images, ou enregistrez-la comme projet pour y revenir. Vous pouvez relancer ce tutoriel avec le bouton d'aide."
       }
     }
   },
@@ -581,110 +562,61 @@ const fr: Messages = {
   },
   home: {
     hero: {
-      titleStart: "Screenshot",
-      titleAccent: "Magician",
-      lead: "Transformez vos captures en compositions parfaites avec notre puissant éditeur. Conçu spécialement pour GTA World.",
-      tagline: "Remplacez Photoshop. Gagnez du temps. Obtenez de meilleurs résultats.",
-      getStarted: "Commencer",
-      leaveReview: "Laisser un avis",
-      seeReviews: "Voir les avis et les statistiques"
+      lead: "Collez votre journal de chat sur une capture GTA World : chaque ligne prend sa couleur du jeu. Gratuit, directement dans votre navigateur.",
+      openEditor: "Ouvrir l'éditeur",
+      chatLog: "Votre journal de chat",
+      result: "Votre capture"
     },
-    trust: {
-      averageReview: "Note moyenne",
-      new: "Nouveau",
-      communityReviews: "Avis de la communauté",
-      beFirst: "Soyez le premier",
-      imagesExported: "Images exportées"
-    },
-    featured: {
-      title: "Ce qu'en disent les utilisateurs",
-      averageRating: "Note moyenne de {rating}/5",
-      from: "Avis à la une de {name}",
-      readMore: "Lire plus d'avis"
+    figures: {
+      imagesExported: "Images exportées",
+      visitors: "Visiteurs"
     },
     features: {
-      title: "Pourquoi changer ?",
-      subtitle: "Tout ce qu'il vous faut, rien de superflu",
+      title: "Ce que vous pouvez faire",
       items: {
-        saveHours: {
-          title: "Gagnez des heures",
-          description: "Ce qui prend des minutes dans Photoshop prend 30 secondes ici. Fini les calques et les outils compliqués."
+        chatColors: {
+          title: "Couleurs de chat automatiques",
+          description: "Paroles, actions, appels, messages privés et paiements sont reconnus et colorés pour vous."
         },
-        chatStyling: {
-          title: "Chat stylisé instantanément",
-          description: "Détection et mise en forme automatiques des couleurs du chat GTA World. Fini le choix des couleurs à la main."
+        censor: {
+          title: "Censurez n'importe quel texte",
+          description: "Sélectionnez une phrase et masquez-la avec une barre noire, un flou ou du texte invisible."
         },
-        oneClick: {
-          title: "Actions en un clic",
-          description: "Censurez, placez et redimensionnez en quelques clics et glissements. Fini les masques et les outils compliqués."
+        layers: {
+          title: "Images et chat en calques",
+          description: "Ajoutez des images et plusieurs blocs de chat, puis déplacez, redimensionnez ou verrouillez chacun."
         },
-        quickExport: {
-          title: "Export rapide",
-          description: "Exportez des captures parfaites en quelques secondes. Fini les fichiers multiples et les conversions de format."
+        export: {
+          title: "Prête à publier",
+          description: "Enregistrez en PNG ou JPEG, ou envoyez-la sur votre compte ImgBB et partagez le lien."
         }
       }
     },
     reviews: {
-      title: "Avis de la communauté",
-      subtitle: "De courts témoignages de personnes qui utilisent Screenshot Magician pour leurs captures de forum.",
-      summary: "{rating}/5 sur {n} avis | {rating}/5 sur {n} avis",
-      beFirst: "Soyez le premier à laisser un avis",
+      title: "Avis",
+      leave: "Laisser un avis",
       loading: "Chargement des avis...",
-      starsAria: "{n} étoiles sur 5",
       empty: "Aucun avis pour l'instant. Laissez le premier et aidez les nouveaux venus à essayer l'éditeur en toute confiance.",
-      unavailableTitle: "Avis indisponibles",
-      unavailableText: "Les avis ont besoin que le serveur soit en ligne pour être chargés et envoyés.",
-      recently: "Récemment"
+      unavailableTitle: "Avis indisponibles"
     },
     reviewForm: {
       title: "Laisser un avis rapide",
       subtitle: "Votre message passe par une file de validation avant d'apparaître sur la page d'accueil.",
       username: "Nom d'utilisateur",
-      rating: "Note",
       quoteLabel: "Qu'est-ce qui vous a été utile dans Screenshot Magician ?",
-      hint: "Restez bref, précis et utile. Les avis validés sont affichés sur la page d'accueil.",
       submit: "Envoyer l'avis",
       incomplete: "Ajoutez votre nom d'utilisateur et un court avis pour que les autres sachent ce qui vous a aidé.",
       submitted: "Merci pour votre avis. Il a été envoyé pour validation.",
       failed: "Impossible d'enregistrer votre avis pour le moment."
     },
-    stats: {
-      title: "Statistiques de la communauté en direct",
-      subtitle: "Utilisation réelle provenant du serveur de l'application, actualisée automatiquement.",
-      updated: "Mis à jour à {time}",
-      offlineTitle: "Statistiques hors ligne",
-      offlineText: "Les statistiques en direct ont besoin que le serveur soit en ligne pour afficher ces chiffres.",
-      cards: {
-        uniqueUsers: { title: "Utilisateurs uniques (total)", caption: "Visiteurs uniques enregistrés par l'application" },
-        imagesExported: { title: "Images exportées", caption: "Exportations PNG réussies depuis l'éditeur" },
-        activeNow: { title: "Actifs en ce moment", caption: "Visiteurs actifs au cours des deux dernières minutes" },
-        uniqueExporters: { title: "Utilisateurs ayant exporté", caption: "Visiteurs ayant exporté au moins une image" },
-        totalVisits: { title: "Visites totales", caption: "Chaque démarrage de session enregistré" },
-        avgExports: { title: "Exports moyens / utilisateur", caption: "Images exportées divisées par le nombre d'utilisateurs uniques" }
-      }
-    },
-    comparison: {
-      title: "Temps gagné",
-      subtitle: "Terminez vos retouches en secondes, pas en minutes",
-      action: "Action",
-      total: "Temps total",
-      minutesRange: "{min}-{max} min",
-      seconds: "{n} s",
-      rows: {
-        importPosition: "Importer et placer",
-        formatChat: "Mettre en forme le chat",
-        censor: "Censurer le contenu",
-        export: "Exporter"
-      }
-    },
     support: {
-      kicker: "Soutien facultatif",
       title: "Screenshot Magician reste gratuit.",
       body: "Si l'éditeur vous fait gagner du temps et que vous voulez aider à financer l'hébergement ou la maintenance, Ko-fi est le seul lien de contribution financière. C'est entièrement facultatif et jamais attendu.",
       button: "Soutenir sur Ko-fi"
     }
   },
   footer: {
+    online: "{n} en ligne",
     kofi: "Soutien facultatif sur Ko-fi",
     terms: "Conditions",
     privacy: "Confidentialité",
@@ -817,7 +749,7 @@ const fr: Messages = {
             "Si vous choisissez d'envoyer un avis via le site, les informations que vous saisissez peuvent être stockées sur notre serveur et affichées publiquement sur la page d'accueil. Cela peut inclure :",
           items: [
             "Le nom d'utilisateur que vous indiquez",
-            "Votre note en étoiles et votre avis écrit",
+            "Votre avis écrit",
             "Un identifiant de visiteur pseudonyme utilisé pour limiter les envois répétés"
           ],
           outro:

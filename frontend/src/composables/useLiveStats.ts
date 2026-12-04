@@ -176,10 +176,15 @@ export const recordImageExport = async (method: 'download' | 'imgbb' = 'download
   }
 };
 
-export const useLiveStatsSummary = () => {
-  let summaryTimer: number | null = null;
+// Every component using the summary shares one poll.
+let summaryTimer: number | null = null;
+let summaryUserCount = 0;
 
+export const useLiveStatsSummary = () => {
   onMounted(() => {
+    summaryUserCount += 1;
+    if (summaryTimer !== null) return;
+
     void fetchSummary();
     summaryTimer = window.setInterval(() => {
       void fetchSummary();
@@ -187,8 +192,10 @@ export const useLiveStatsSummary = () => {
   });
 
   onUnmounted(() => {
-    if (summaryTimer !== null) {
+    summaryUserCount -= 1;
+    if (summaryUserCount === 0 && summaryTimer !== null) {
       window.clearInterval(summaryTimer);
+      summaryTimer = null;
     }
   });
 

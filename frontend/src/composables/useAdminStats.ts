@@ -57,7 +57,6 @@ export interface AdminStatsResponse {
   };
   testimonials: {
     approvedInWindow: number;
-    averageRating: number;
     byStatus: {
       approved: number;
       pending: number;

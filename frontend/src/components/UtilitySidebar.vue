@@ -19,8 +19,6 @@ defineProps<{
   minimapSize: { width: number; height: number };
   minimapViewport: { left: number; top: number; width: number; height: number };
   projectStatusMessage: string;
-  shouldHighlightFinishControls: boolean;
-  shouldHighlightPolishControls: boolean;
   showImageMinimap: boolean;
   utilityPanelScrollRefSetter?: (element: Element | ComponentPublicInstance | null) => void;
   minimapRefSetter?: (element: Element | ComponentPublicInstance | null) => void;
@@ -52,7 +50,7 @@ const emit = defineEmits<{
 <template>
   <v-sheet class="utility-panel-sheet fill-height d-flex flex-column pa-2" style="border-radius: 4px;">
     <div :ref="utilityPanelScrollRefSetter" class="utility-panel-scroll">
-      <div :class="['project-status mb-3', { 'tutorial-control-highlight': shouldHighlightFinishControls }]">
+      <div class="project-status mb-3">
         <div class="text-subtitle-2">{{ t('layers.project') }}</div>
         <div class="text-body-2">
           {{ currentProjectName || t('layers.unsavedSession') }}
@@ -116,7 +114,6 @@ const emit = defineEmits<{
             variant="tonal"
             color="primary"
             prepend-icon="mdi-image-multiple-outline"
-            :class="{ 'tutorial-control-highlight': shouldHighlightPolishControls }"
             @click="emit('trigger-image-overlay-input')"
           >
             {{ t('layers.addImage') }}
@@ -689,20 +686,4 @@ const emit = defineEmits<{
   text-overflow: ellipsis;
 }
 
-.tutorial-control-highlight {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 3px;
-  animation: tutorialControlPulse 1.2s ease-in-out infinite;
-}
-
-@keyframes tutorialControlPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.42);
-  }
-
-  50% {
-    box-shadow: 0 0 0 8px rgba(125, 211, 252, 0.14);
-  }
-}
 </style>

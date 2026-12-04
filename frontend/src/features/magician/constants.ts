@@ -18,6 +18,7 @@ export const PROJECTS_STORE_NAME = 'projects';
 export const EDITOR_SESSION_STORE_NAME = 'editor-session';
 export const PROJECTS_DB_VERSION = 2;
 export const TUTORIAL_DISMISSED_COOKIE = 'magicianTutorialDismissed';
+export const TUTORIAL_STEP_STORAGE_KEY = 'magicianTutorialStep';
 export const CUSTOM_THEMES_STORAGE_KEY = 'magicianCustomThemes';
 export const ACTIVE_THEME_STORAGE_KEY = 'magicianActiveTheme';
 export const EDITOR_STATE_STORAGE_KEY = 'magicianEditorState';

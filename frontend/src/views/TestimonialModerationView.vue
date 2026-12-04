@@ -327,14 +327,6 @@ const runModerationAction = async (
                       <span v-if="testimonial.approvedAt">Approved {{ formatDate(testimonial.approvedAt) }}</span>
                     </div>
                   </div>
-                  <div class="moderation-stars" :aria-label="`${testimonial.rating} out of 5 stars`">
-                    <v-icon
-                      v-for="star in 5"
-                      :key="`${testimonial.id}-${star}`"
-                      :icon="star <= testimonial.rating ? 'mdi-star' : 'mdi-star-outline'"
-                      size="18"
-                    />
-                  </div>
                 </div>
 
                 <p class="moderation-quote mb-4">“{{ testimonial.quote }}”</p>
@@ -480,12 +472,6 @@ const runModerationAction = async (
   font-size: 0.9rem;
 }
 
-.moderation-stars {
-  display: inline-flex;
-  gap: 4px;
-  color: #ffca28;
-}
-
 .moderation-quote {
   line-height: 1.7;
   color: rgba(245, 247, 250, 0.92);
@@ -547,8 +533,5 @@ const runModerationAction = async (
     flex-direction: column;
   }
 
-  .moderation-stars {
-    align-self: flex-start;
-  }
 }
 </style>

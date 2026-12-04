@@ -33,6 +33,50 @@ interface UseMagicianChatLayersOptions {
 
 const TIMESTAMP_PREFIX_PATTERN = /^\[\d{2}:\d{2}:\d{2}\]\s*/;
 
+// Logs copied from the GTA World UCP have each timestamp on a line of its own, above the message.
+const TIMESTAMP_LINE_PATTERN = /^\s*\[?(\d{2}:\d{2}:\d{2})\]?\s*$/;
+
+/**
+ * Puts one message on each line: joins UCP timestamps to their message and drops blank lines.
+ * Censoring and colors are stored by line number, so the editor text must match the chat line for line.
+ */
+export const normalizeChatText = (rawText: string) => {
+  const lines: string[] = [];
+  let timestamp = '';
+
+  rawText.split('\n').forEach((line) => {
+    if (line.trim() === '') return;
+
+    const timestampLine = line.match(TIMESTAMP_LINE_PATTERN);
+    if (timestampLine) {
+      timestamp = timestampLine[1];
+      return;
+    }
+
+    lines.push(timestamp ? `[${timestamp}] ${line.trim()}` : line);
+    timestamp = '';
+  });
+
+  return lines.join('\n');
+};
+
+/** Keeps censoring and colors on the same message when lines were added, removed or joined around it. */
+const followMovedLines = <T extends { lineIndex: number }>(
+  regions: T[],
+  previousLines: ChatOverlay['parsedLines'],
+  nextLines: ChatOverlay['parsedLines']
+) => regions.map((region) => {
+  const text = previousLines[region.lineIndex]?.text;
+  if (text === undefined || nextLines[region.lineIndex]?.text === text) return region;
+
+  // Identical messages are told apart by their order.
+  const occurrence = previousLines.slice(0, region.lineIndex).filter((line) => line.text === text).length;
+  const matches = nextLines.flatMap((line, index) => (line.text === text ? [index] : []));
+  const lineIndex = matches[Math.min(occurrence, matches.length - 1)];
+
+  return lineIndex === undefined ? region : { ...region, lineIndex };
+});
+
 const escapeHtml = (text: string) =>
   text
     .replace(/&/g, '&amp;')
@@ -341,7 +385,12 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
   };
 
   const parseChatlog = () => {
-    const rawText = chatlogText.value;
+    const rawText = normalizeChatText(chatlogText.value);
+    if (rawText !== chatlogText.value) {
+      chatlogText.value = rawText;
+      clearSelection();
+    }
+
     const parsedLines = parseChatText(rawText);
     const isEditingExistingOverlay = Boolean(activeChatOverlay.value);
 
@@ -357,6 +406,9 @@ export const useMagicianChatLayers = (options: UseMagicianChatLayersOptions) => 
     }
 
     if (activeChatOverlay.value) {
+      const { censoredRegions, manualColorRegions, parsedLines: previousLines } = activeChatOverlay.value;
+      activeChatOverlay.value.censoredRegions = followMovedLines(censoredRegions, previousLines, parsedLines);
+      activeChatOverlay.value.manualColorRegions = followMovedLines(manualColorRegions, previousLines, parsedLines);
       activeChatOverlay.value.rawText = rawText;
       activeChatOverlay.value.parsedLines = parsedLines;
       activeChatOverlay.value.lineWidth = chatLineWidth.value;

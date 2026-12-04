@@ -438,11 +438,6 @@ const ptBR: Messages = {
     imgbbUnavailable: 'O ImgBB está indisponível no momento.',
     imgbbNotAccepted: 'O serviço de hospedagem não aceitou o envio.',
     clipboardUnavailable: 'O acesso à área de transferência não está disponível neste navegador.',
-    demoLoaded: 'Um projeto de demonstração foi carregado para o tutorial.',
-    chatMoveOn: 'Modo mover chat ativado. Arraste o chat ou use as setas para ajustar a posição.',
-    demoCensored: 'Uma barra preta foi aplicada à frase de demonstração.',
-    demoPolished: 'Uma vinheta foi adicionada e a imagem sobreposta de demonstração foi selecionada.',
-    demoReady: 'O projeto de demonstração está pronto. Salve ou exporte quando quiser.',
     projectsLoadFailed: 'Não é possível carregar seus projetos salvos agora.',
     projectOpenFailed: 'Não é possível abrir esse projeto agora.',
     autosaveFailed: 'O salvamento automático falhou. Tente salvar o projeto novamente.',
@@ -485,64 +480,50 @@ const ptBR: Messages = {
     censorLabel: 'Linha {line} · {type}'
   },
   tutorial: {
-    stepOf: 'Passo {step} / {total}',
-    tried: 'Feito',
-    tryIt: 'Experimente',
-    yourMove: 'Sua vez',
-    goToStep: 'Ir para o passo {step} do tutorial',
-    skip: 'Pular',
+    stepOf: 'Etapa {step} de {total}',
+    done: 'Feito',
+    skipStep: 'Pular etapa',
     back: 'Voltar',
     next: 'Próximo',
-    finish: 'Concluir',
-    demoProjectName: 'Demo do tutorial',
-    demoBadgeName: 'Distintivo de demo',
-    demoChatName: 'Rascunho de chat de demo',
+    end: 'Encerrar tutorial',
+    finish: 'Começar a editar',
+    chooseFile: 'Escolher um arquivo',
     steps: {
-      demo: {
-        title: 'Crie uma cena de demonstração',
-        description: 'Comece com um projeto de demonstração para testar o editor sem arriscar seu trabalho de verdade.',
-        actionLabel: 'Carregar projeto de demo',
-        completionHint: 'Uma captura base, um rascunho de chat e uma camada de imagem vão aparecer no editor.',
-        task: 'Carregue o projeto de demonstração e observe a tela e os painéis de camadas.'
+      screenshot: {
+        title: 'Adicione sua captura',
+        body: 'Vamos criar sua primeira captura. Sua tela tem {width} × {height} pixels. Arraste uma captura do GTA World até ela ou escolha um arquivo.'
+      },
+      frame: {
+        title: 'Enquadre a imagem',
+        body: 'Arraste a imagem para posicioná-la e use a roda do mouse para dar zoom até preencher a tela.'
+      },
+      character: {
+        title: 'Digite o nome do seu personagem',
+        body: 'O editor usa o nome para deixar suas próprias linhas de telefone em branco, como no jogo.'
+      },
+      paste: {
+        title: 'Cole seu registro de chat',
+        body: 'Abra seus registros de chat no UCP do GTA World, copie as linhas que quiser e cole aqui.'
       },
       parse: {
-        title: 'Processe uma camada de chat',
-        description: 'O chat começa como texto simples. Ao processar, ele vira uma camada estilizada que você pode mover sobre a captura.',
-        actionLabel: 'Processar chat de demo',
-        completionHint: 'O chat de demonstração vira uma camada e as cores do GTA World são aplicadas automaticamente.',
-        task: 'Use Processar ou Ctrl+Enter para criar a camada de chat.'
+        title: 'Adicione o chat à captura',
+        body: 'Clique neste botão. Cada linha recebe a cor que tem no jogo.'
       },
       move: {
-        title: 'Mova e redimensione',
-        description:
-          'Ative o mover chat pelo botão destacado na barra de ferramentas ou dê um duplo clique no chat direto na tela. Depois arraste, use a roda do mouse para redimensionar ou ajuste com as setas.',
-        actionLabel: 'Ativar mover chat',
-        completionHint:
-          'O botão de mover chat tem o ícone de mensagem com cadeado. Dar um duplo clique no chat é o jeito mais rápido de ativar direto na tela.',
-        task: 'Ative o mover chat e desloque a camada um pouco até onde você quiser.'
+        title: 'Posicione o chat',
+        body: 'Arraste o chat para onde quiser e use a roda do mouse para mudar o tamanho.'
       },
       censor: {
-        title: 'Censure textos sensíveis',
-        description:
-          'Selecione um texto no editor de chat e use os controles de censura para escondê-lo com uma barra, desfoque ou texto invisível.',
-        actionLabel: 'Censurar frase de demo',
-        completionHint: 'Uma barra preta é aplicada a uma frase de demonstração, que aparece na lista de censura.',
-        task: 'Aplique a censura à frase de demonstração destacada.'
+        title: 'Esconda textos privados',
+        body: 'Selecione qualquer texto do seu registro de chat e escolha {censor} na barra de ferramentas.'
       },
-      polish: {
-        title: 'Dê o acabamento',
-        description: 'Efeitos e camadas de imagem deixam a captura com cara de finalizada em vez de sem graça.',
-        actionLabel: 'Adicionar acabamento de demo',
-        completionHint: 'Um efeito de vinheta e uma imagem sobreposta de demonstração são ativados para você conhecer os controles de camada.',
-        task: 'Confira a lista de camadas de imagem e o indicador de efeitos.'
+      save: {
+        title: 'Salve sua captura',
+        body: 'Clique neste botão para baixá-la. A seta ao lado alterna entre PNG e JPEG.'
       },
       finish: {
-        title: 'Conclua a demo',
-        description:
-          'Agora você tem uma composição de demonstração completa no editor. Salve como projeto ou exporte um PNG quando quiser.',
-        actionLabel: 'Marcar demo como pronta',
-        completionHint: 'A demo fica no editor como projeto não salvo, para você continuar experimentando.',
-        task: 'Conclua o tutorial e continue editando, ou salve/exporte a demo.'
+        title: 'Sua primeira captura está pronta',
+        body: 'Agora experimente adicionar efeitos ou mais imagens, ou salve como projeto para continuar depois. Você pode refazer este tutorial pelo botão de ajuda.'
       }
     }
   },
@@ -581,110 +562,61 @@ const ptBR: Messages = {
   },
   home: {
     hero: {
-      titleStart: 'Screenshot',
-      titleAccent: 'Magician',
-      lead: 'Transforme suas capturas em composições perfeitas com nosso editor poderoso. Feito especialmente para o GTA World.',
-      tagline: 'Substitua o Photoshop. Economize tempo. Tenha resultados melhores.',
-      getStarted: 'Começar',
-      leaveReview: 'Deixar uma avaliação',
-      seeReviews: 'Ver avaliações e estatísticas'
+      lead: 'Cole seu registro de chat em uma captura do GTA World e cada linha recebe a cor que tem no jogo. Grátis e direto no navegador.',
+      openEditor: 'Abrir o editor',
+      chatLog: 'Seu registro de chat',
+      result: 'Sua captura'
     },
-    trust: {
-      averageReview: 'Avaliação média',
-      new: 'Novo',
-      communityReviews: 'Avaliações da comunidade',
-      beFirst: 'Seja o primeiro',
-      imagesExported: 'Imagens exportadas'
-    },
-    featured: {
-      title: 'O que os usuários dizem',
-      averageRating: 'Média de {rating}/5',
-      from: 'Avaliação em destaque de {name}',
-      readMore: 'Ler mais avaliações'
+    figures: {
+      imagesExported: 'Imagens exportadas',
+      visitors: 'Visitantes'
     },
     features: {
-      title: 'Por que mudar?',
-      subtitle: 'Tudo o que você precisa, nada que você não precisa',
+      title: 'O que você pode fazer',
       items: {
-        saveHours: {
-          title: 'Economize horas',
-          description: 'O que leva minutos no Photoshop leva 30 segundos aqui. Sem camadas, sem ferramentas complicadas.'
+        chatColors: {
+          title: 'Cores de chat automáticas',
+          description: 'Falas, ações, ligações, mensagens privadas e pagamentos são reconhecidos e coloridos para você.'
         },
-        chatStyling: {
-          title: 'Chat estilizado na hora',
-          description: 'Detecção e formatação automáticas das cores do chat do GTA World. Chega de escolher cores na mão.'
+        censor: {
+          title: 'Censure qualquer texto',
+          description: 'Selecione um trecho e esconda-o com uma barra preta, desfoque ou texto invisível.'
         },
-        oneClick: {
-          title: 'Ações com um clique',
-          description: 'Censure, posicione e redimensione com cliques e arrastes simples. Sem máscaras, sem ferramentas complicadas.'
+        layers: {
+          title: 'Imagens e chat em camadas',
+          description: 'Adicione outras imagens e vários blocos de chat e mova, redimensione ou bloqueie cada um.'
         },
-        quickExport: {
-          title: 'Exportação rápida',
-          description: 'Exporte capturas perfeitas em segundos. Sem salvar vários arquivos, sem converter formatos.'
+        export: {
+          title: 'Pronta para postar',
+          description: 'Salve em PNG ou JPEG, ou envie para sua conta do ImgBB e compartilhe o link.'
         }
       }
     },
     reviews: {
-      title: 'Avaliações da comunidade',
-      subtitle: 'Depoimentos curtos de quem usa o Screenshot Magician nas capturas para o fórum.',
-      summary: '{rating}/5 em {n} avaliação | {rating}/5 em {n} avaliações',
-      beFirst: 'Seja o primeiro a deixar uma avaliação',
+      title: 'Avaliações',
+      leave: 'Deixar uma avaliação',
       loading: 'Carregando avaliações...',
-      starsAria: '{n} de 5 estrelas',
       empty: 'Ainda não há avaliações. Deixe a primeira e ajude novos usuários a testar o editor com confiança.',
-      unavailableTitle: 'Avaliações indisponíveis',
-      unavailableText: 'As avaliações precisam que o servidor esteja no ar para carregar e enviar.',
-      recently: 'Recentemente'
+      unavailableTitle: 'Avaliações indisponíveis'
     },
     reviewForm: {
       title: 'Deixe uma avaliação rápida',
       subtitle: 'Seu comentário passa por aprovação antes de aparecer na página inicial.',
       username: 'Nome de usuário',
-      rating: 'Nota',
       quoteLabel: 'O que te ajudou no Screenshot Magician?',
-      hint: 'Seja breve, específico e útil. As avaliações aprovadas aparecem na página inicial.',
       submit: 'Enviar avaliação',
       incomplete: 'Adicione seu nome de usuário e uma avaliação curta para que outras pessoas saibam o que te ajudou.',
       submitted: 'Obrigado pela avaliação. Ela foi enviada para aprovação.',
       failed: 'Não foi possível salvar sua avaliação agora.'
     },
-    stats: {
-      title: 'Estatísticas da comunidade ao vivo',
-      subtitle: 'Uso real vindo do servidor do app, atualizado automaticamente.',
-      updated: 'Atualizado às {time}',
-      offlineTitle: 'Estatísticas offline',
-      offlineText: 'As estatísticas ao vivo precisam que o servidor esteja no ar para mostrar esses números.',
-      cards: {
-        uniqueUsers: { title: 'Usuários únicos (total)', caption: 'Visitantes únicos já registrados pelo app' },
-        imagesExported: { title: 'Imagens exportadas', caption: 'Exportações PNG concluídas no editor' },
-        activeNow: { title: 'Ativos agora', caption: 'Visitantes ativos nos últimos dois minutos' },
-        uniqueExporters: { title: 'Usuários que exportaram', caption: 'Visitantes que exportaram pelo menos uma imagem' },
-        totalVisits: { title: 'Total de visitas', caption: 'Cada início de sessão registrado no app' },
-        avgExports: { title: 'Média de exportações / usuário', caption: 'Imagens exportadas divididas pelos usuários únicos' }
-      }
-    },
-    comparison: {
-      title: 'Tempo economizado',
-      subtitle: 'Termine suas edições em segundos, não em minutos',
-      action: 'Ação',
-      total: 'Tempo total',
-      minutesRange: '{min}-{max} min',
-      seconds: '{n} s',
-      rows: {
-        importPosition: 'Importar e posicionar',
-        formatChat: 'Formatar o chat',
-        censor: 'Censurar conteúdo',
-        export: 'Exportar'
-      }
-    },
     support: {
-      kicker: 'Apoio opcional',
       title: 'O Screenshot Magician é e continuará gratuito.',
       body: 'Se o editor economiza seu tempo e você quer ajudar com a hospedagem ou a manutenção, o Ko-fi é o único link para contribuição financeira. É totalmente opcional e nunca esperado.',
       button: 'Apoiar no Ko-fi'
     }
   },
   footer: {
+    online: '{n} online',
     kofi: 'Apoio opcional no Ko-fi',
     terms: 'Termos',
     privacy: 'Privacidade',
@@ -817,7 +749,7 @@ const ptBR: Messages = {
             'Se você decidir enviar uma avaliação pelo site, as informações que inserir podem ser armazenadas em nosso servidor e exibidas publicamente na página inicial. Isso pode incluir:',
           items: [
             'O nome de usuário que você informar',
-            'Sua nota em estrelas e sua avaliação escrita',
+            'Sua avaliação escrita',
             'Um identificador de visitante pseudônimo usado para limitar envios repetidos'
           ],
           outro:

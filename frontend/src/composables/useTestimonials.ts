@@ -7,13 +7,11 @@ export interface PublicTestimonial {
   id: string;
   name: string;
   quote: string;
-  rating: number;
 }
 
 interface SubmitTestimonialPayload {
   name: string;
   quote: string;
-  rating: number;
 }
 
 interface SubmitTestimonialResponse {

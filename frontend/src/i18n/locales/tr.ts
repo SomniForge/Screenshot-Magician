@@ -439,11 +439,6 @@ const tr: Messages = {
     imgbbUnavailable: "ImgBB şu anda kullanılamıyor.",
     imgbbNotAccepted: "Görsel barındırma servisi yüklemeyi kabul etmedi.",
     clipboardUnavailable: "Bu tarayıcıda panoya erişim kullanılamıyor.",
-    demoLoaded: "Eğitim için bir demo projesi yüklendi.",
-    chatMoveOn: "Sohbet taşıma modu açık. Sohbeti sürükleyin veya ok tuşlarıyla kaydırın.",
-    demoCensored: "Demo cümlesine siyah şerit uygulandı.",
-    demoPolished: "Vinyet eklendi ve demo görsel katmanı seçildi.",
-    demoReady: "Demo projesi hazır. İstediğiniz zaman kaydedin veya dışa aktarın.",
     projectsLoadFailed: "Kayıtlı projeleriniz şu anda yüklenemiyor.",
     projectOpenFailed: "Bu proje şu anda açılamıyor.",
     autosaveFailed: "Otomatik kaydetme başarısız oldu. Projeyi yeniden kaydetmeyi deneyin.",
@@ -487,63 +482,49 @@ const tr: Messages = {
   },
   tutorial: {
     stepOf: "Adım {step} / {total}",
-    tried: "Denendi",
-    tryIt: "Deneyin",
-    yourMove: "Sıra sizde",
-    goToStep: "Eğitimin {step}. adımına git",
-    skip: "Atla",
+    done: "Tamam",
+    skipStep: "Adımı atla",
     back: "Geri",
     next: "İleri",
-    finish: "Bitir",
-    demoProjectName: "Eğitim demosu",
-    demoBadgeName: "Demo rozeti",
-    demoChatName: "Demo sohbet taslağı",
+    end: "Eğitimi bitir",
+    finish: "Düzenlemeye başla",
+    chooseFile: "Dosya seç",
     steps: {
-      demo: {
-        title: "Bir demo sahnesi oluşturun",
-        description: "Gerçek çalışmanızı riske atmadan düzenleyiciyi denemek için bir demo projesiyle başlayın.",
-        actionLabel: "Demo projesini yükle",
-        completionHint: "Düzenleyicide bir temel ekran görüntüsü, bir sohbet taslağı ve bir görsel katmanı belirecek.",
-        task: "Demo projesini yükleyin, ardından tuvale ve katman panellerine göz atın."
+      screenshot: {
+        title: "Ekran görüntünüzü ekleyin",
+        body: "İlk ekran görüntünüzü hazırlayalım. Tuvaliniz {width} × {height} piksel. Üzerine bir GTA World ekran görüntüsü sürükleyin veya bir dosya seçin."
+      },
+      frame: {
+        title: "Görüntüyü kadrajlayın",
+        body: "Yerleştirmek için resmi sürükleyin, tuvali doldurana kadar yakınlaştırmak için fare tekerleğini kullanın."
+      },
+      character: {
+        title: "Karakterinizin adını girin",
+        body: "Düzenleyici bu adla kendi telefon satırlarınızı oyundaki gibi beyaz yapar."
+      },
+      paste: {
+        title: "Sohbet kaydınızı yapıştırın",
+        body: "GTA World UCP'de sohbet kayıtlarınızı açın, istediğiniz satırları kopyalayıp buraya yapıştırın."
       },
       parse: {
-        title: "Bir sohbet katmanı işleyin",
-        description: "Sohbet düz metin olarak başlar. İşlendiğinde, ekran görüntüsünün üzerinde taşıyabileceğiniz biçimlendirilmiş bir katmana dönüşür.",
-        actionLabel: "Demo sohbetini işle",
-        completionHint: "Demo sohbeti bir katmana dönüşür ve GTA World renkleri otomatik olarak uygulanır.",
-        task: "Sohbet katmanını oluşturmak için İşle'yi veya Ctrl+Enter'ı kullanın."
+        title: "Sohbeti ekran görüntüsüne ekleyin",
+        body: "Bu düğmeye basın. Her satır oyundaki rengini alır."
       },
       move: {
-        title: "Taşıyın ve boyutlandırın",
-        description:
-          "Araç çubuğundaki vurgulanan düğmeyle sohbet taşımayı açın veya tuvaldeki sohbete doğrudan çift tıklayın. Ardından sürükleyin, fare tekerleğiyle boyutlandırın ya da ok tuşlarıyla kaydırın.",
-        actionLabel: "Sohbet taşımayı aç",
-        completionHint:
-          "Sohbet taşıma düğmesinde kilitli mesaj simgesi bulunur. Sohbete çift tıklamak, tuvalden açmanın en hızlı yoludur.",
-        task: "Sohbet taşımayı açın ve katmanı istediğiniz yere biraz kaydırın."
+        title: "Sohbeti yerleştirin",
+        body: "Sohbeti istediğiniz yere sürükleyin, boyutunu fare tekerleğiyle değiştirin."
       },
       censor: {
-        title: "Hassas metinleri sansürleyin",
-        description:
-          "Sohbet düzenleyicide metin seçin, ardından sansür seçenekleriyle şerit, bulanıklık veya görünmez metin kullanarak gizleyin.",
-        actionLabel: "Demo cümlesini sansürle",
-        completionHint: "Bir demo cümlesine siyah şerit uygulanır ve sansür listesinde görünür.",
-        task: "Vurgulanan demo cümlesine sansür uygulayın."
+        title: "Özel metinleri gizleyin",
+        body: "Sohbet kaydınızda bir metin seçin, ardından araç çubuğunda {censor} seçeneğine basın."
       },
-      polish: {
-        title: "Son dokunuşları yapın",
-        description: "Efektler ve görsel katmanları, ekran görüntüsünü düz değil bitmiş gösterir.",
-        actionLabel: "Demo son dokunuşlarını ekle",
-        completionHint: "Katman kontrollerini görebilmeniz için bir vinyet efekti ve demo görsel katmanı etkinleştirilir.",
-        task: "Görsel katmanları listesini ve efekt göstergesini inceleyin."
+      save: {
+        title: "Ekran görüntünüzü kaydedin",
+        body: "İndirmek için bu düğmeye basın. Yanındaki ok PNG ile JPEG arasında geçiş yapar."
       },
       finish: {
-        title: "Demoyu bitirin",
-        description:
-          "Artık düzenleyicide eksiksiz bir demo kompozisyonunuz var. Hazır olduğunuzda proje olarak kaydedin veya PNG olarak dışa aktarın.",
-        actionLabel: "Demoyu hazır olarak işaretle",
-        completionHint: "Denemeye devam edebilmeniz için demo, kaydedilmemiş bir proje olarak düzenleyicide kalır.",
-        task: "Eğitimi bitirin ve düzenlemeye devam edin ya da demoyu kaydedin/dışa aktarın."
+        title: "İlk ekran görüntünüz hazır",
+        body: "Şimdi efekt veya başka görseller eklemeyi deneyin ya da daha sonra dönmek için proje olarak kaydedin. Bu eğitimi yardım düğmesinden yeniden başlatabilirsiniz."
       }
     }
   },
@@ -582,110 +563,61 @@ const tr: Messages = {
   },
   home: {
     hero: {
-      titleStart: "Screenshot",
-      titleAccent: "Magician",
-      lead: "Güçlü düzenleyicimizle ekran görüntülerinizi kusursuz kompozisyonlara dönüştürün. GTA World için özel olarak tasarlandı.",
-      tagline: "Photoshop'u bırakın. Zaman kazanın. Daha iyi sonuçlar alın.",
-      getStarted: "Başlayın",
-      leaveReview: "Değerlendirme bırakın",
-      seeReviews: "Değerlendirmeleri ve istatistikleri gör"
+      lead: "Sohbet kaydınızı bir GTA World ekran görüntüsüne yapıştırın, her satır oyundaki rengini alsın. Ücretsiz ve doğrudan tarayıcınızda.",
+      openEditor: "Düzenleyiciyi aç",
+      chatLog: "Sohbet kaydınız",
+      result: "Ekran görüntünüz"
     },
-    trust: {
-      averageReview: "Ortalama puan",
-      new: "Yeni",
-      communityReviews: "Topluluk değerlendirmeleri",
-      beFirst: "İlk siz olun",
-      imagesExported: "Dışa aktarılan görseller"
-    },
-    featured: {
-      title: "Kullanıcılar ne diyor",
-      averageRating: "Ortalama {rating}/5",
-      from: "Öne çıkan değerlendirme: {name}",
-      readMore: "Daha fazla değerlendirme oku"
+    figures: {
+      imagesExported: "Dışa aktarılan görseller",
+      visitors: "Ziyaretçiler"
     },
     features: {
-      title: "Neden geçmelisiniz?",
-      subtitle: "İhtiyacınız olan her şey, olmayan hiçbir şey",
+      title: "Neler yapabilirsiniz",
       items: {
-        saveHours: {
-          title: "Saatler kazanın",
-          description: "Photoshop'ta dakikalar süren iş burada 30 saniye sürer. Katman yok, karmaşık araç yok."
+        chatColors: {
+          title: "Otomatik sohbet renkleri",
+          description: "Konuşmalar, eylemler, telefon görüşmeleri, özel mesajlar ve ödemeler tanınır ve sizin için renklendirilir."
         },
-        chatStyling: {
-          title: "Anında sohbet stili",
-          description: "GTA World sohbet renkleri otomatik algılanır ve biçimlendirilir. Elle renk seçmeye son."
+        censor: {
+          title: "İstediğiniz metni sansürleyin",
+          description: "Bir ifadeyi seçin ve siyah bant, bulanıklık veya görünmez metinle gizleyin."
         },
-        oneClick: {
-          title: "Tek tıkla işlemler",
-          description: "Basit tıklama ve sürüklemelerle sansürleyin, yerleştirin ve boyutlandırın. Maske yok, karmaşık araç yok."
+        layers: {
+          title: "Katmanlı görseller ve sohbet",
+          description: "Ek görseller ve birden fazla sohbet bloğu ekleyin; her birini taşıyın, boyutlandırın veya kilitleyin."
         },
-        quickExport: {
-          title: "Hızlı dışa aktarma",
-          description: "Kusursuz ekran görüntülerini saniyeler içinde dışa aktarın. Birden fazla dosya kaydetmek, biçim dönüştürmek yok."
+        export: {
+          title: "Paylaşıma hazır",
+          description: "PNG veya JPEG olarak kaydedin ya da ImgBB hesabınıza yükleyip bağlantıyı paylaşın."
         }
       }
     },
     reviews: {
-      title: "Topluluk değerlendirmeleri",
-      subtitle: "Forum ekran görüntüleri için Screenshot Magician kullananlardan kısa yorumlar.",
-      summary: "{n} değerlendirmeden {rating}/5 | {n} değerlendirmeden {rating}/5",
-      beFirst: "İlk değerlendirmeyi siz bırakın",
+      title: "Değerlendirmeler",
+      leave: "Değerlendirme bırakın",
       loading: "Değerlendirmeler yükleniyor...",
-      starsAria: "5 üzerinden {n} yıldız",
       empty: "Henüz değerlendirme yok. İlkini siz bırakın ve yeni kullanıcıların düzenleyiciyi gönül rahatlığıyla denemesine yardımcı olun.",
-      unavailableTitle: "Değerlendirmeler kullanılamıyor",
-      unavailableText: "Değerlendirmelerin yüklenmesi ve gönderilmesi için sunucunun çalışıyor olması gerekir.",
-      recently: "Yakın zamanda"
+      unavailableTitle: "Değerlendirmeler kullanılamıyor"
     },
     reviewForm: {
       title: "Kısa bir değerlendirme bırakın",
       subtitle: "Yorumunuz ana sayfada görünmeden önce onay sırasına girer.",
       username: "Kullanıcı adı",
-      rating: "Puan",
       quoteLabel: "Screenshot Magician'ın size en çok ne faydası oldu?",
-      hint: "Kısa, net ve faydalı olsun. Onaylanan değerlendirmeler ana sayfada gösterilir.",
       submit: "Değerlendirmeyi gönder",
       incomplete: "Başkalarının neyin işinize yaradığını bilmesi için kullanıcı adınızı ve kısa bir değerlendirme ekleyin.",
       submitted: "Değerlendirmeniz için teşekkürler. Onay için gönderildi.",
       failed: "Değerlendirmeniz şu anda kaydedilemedi."
     },
-    stats: {
-      title: "Canlı topluluk istatistikleri",
-      subtitle: "Uygulama sunucusundan gelen gerçek kullanım verileri, otomatik güncellenir.",
-      updated: "Güncellendi: {time}",
-      offlineTitle: "İstatistikler çevrimdışı",
-      offlineText: "Canlı istatistiklerin bu sayıları gösterebilmesi için sunucunun çalışıyor olması gerekir.",
-      cards: {
-        uniqueUsers: { title: "Tekil kullanıcılar (toplam)", caption: "Uygulamanın şimdiye kadar kaydettiği tekil ziyaretçiler" },
-        imagesExported: { title: "Dışa aktarılan görseller", caption: "Düzenleyiciden tamamlanan PNG dışa aktarmaları" },
-        activeNow: { title: "Şu an etkin", caption: "Son iki dakikada etkin olan ziyaretçiler" },
-        uniqueExporters: { title: "Dışa aktaran kullanıcılar", caption: "En az bir görsel dışa aktarmış ziyaretçiler" },
-        totalVisits: { title: "Toplam ziyaret", caption: "Uygulamada kaydedilen her oturum başlangıcı" },
-        avgExports: { title: "Kullanıcı başına ort. dışa aktarma", caption: "Dışa aktarılan görsellerin tekil kullanıcılara oranı" }
-      }
-    },
-    comparison: {
-      title: "Kazanılan zaman",
-      subtitle: "Düzenlemelerinizi dakikalarda değil saniyelerde bitirin",
-      action: "İşlem",
-      total: "Toplam süre",
-      minutesRange: "{min}-{max} dk",
-      seconds: "{n} sn",
-      rows: {
-        importPosition: "İçe aktarma ve yerleştirme",
-        formatChat: "Sohbeti biçimlendirme",
-        censor: "İçeriği sansürleme",
-        export: "Dışa aktarma"
-      }
-    },
     support: {
-      kicker: "İsteğe bağlı destek",
       title: "Screenshot Magician ücretsizdir ve öyle kalacak.",
       body: "Düzenleyici size zaman kazandırıyorsa ve barındırma ya da bakım masraflarına destek olmak isterseniz, maddi katkı için tek bağlantı Ko-fi'dir. Tamamen isteğe bağlıdır ve asla beklenmez.",
       button: "Ko-fi'de destek olun"
     }
   },
   footer: {
+    online: "{n} çevrimiçi",
     kofi: "Ko-fi'de isteğe bağlı destek",
     terms: "Koşullar",
     privacy: "Gizlilik",
@@ -818,7 +750,7 @@ const tr: Messages = {
             "Web sitesi üzerinden değerlendirme göndermeyi seçerseniz, girdiğiniz bilgiler sunucumuzda saklanabilir ve ana sayfada herkese açık olarak gösterilebilir. Bunlar şunları içerebilir:",
           items: [
             "Belirttiğiniz kullanıcı adı",
-            "Yıldız puanınız ve yazılı değerlendirmeniz",
+            "Yazılı değerlendirmeniz",
             "Tekrarlanan gönderimleri sınırlamak için kullanılan takma adlı bir ziyaretçi kimliği"
           ],
           outro:

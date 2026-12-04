@@ -8,7 +8,6 @@ export interface ModerationTestimonial {
   moderationHistory: ModerationEvent[];
   name: string;
   quote: string;
-  rating: number;
   status: 'approved' | 'pending' | 'rejected';
   visitorId: string;
 }

@@ -437,11 +437,6 @@ const en = {
     imgbbUnavailable: 'ImgBB is unavailable right now.',
     imgbbNotAccepted: 'The image host did not accept the upload.',
     clipboardUnavailable: 'Clipboard access is not available in this browser.',
-    demoLoaded: 'Loaded a demo project for the walkthrough.',
-    chatMoveOn: 'Chat move mode is on. Drag the chat or use arrow keys to nudge it.',
-    demoCensored: 'Applied a black bar to the demo phrase.',
-    demoPolished: 'Added a vignette and selected the demo image overlay.',
-    demoReady: 'The demo project is ready. Save it or export when you want.',
     projectsLoadFailed: 'Unable to load your saved projects right now.',
     projectOpenFailed: 'Unable to open that project right now.',
     autosaveFailed: 'Autosave failed. Try saving the project again.',
@@ -484,64 +479,50 @@ const en = {
     censorLabel: 'Line {line} · {type}'
   },
   tutorial: {
-    stepOf: 'Step {step} / {total}',
-    tried: 'Tried',
-    tryIt: 'Try it',
-    yourMove: 'Your move',
-    goToStep: 'Go to tutorial step {step}',
-    skip: 'Skip',
+    stepOf: 'Step {step} of {total}',
+    done: 'Done',
+    skipStep: 'Skip step',
     back: 'Back',
     next: 'Next',
-    finish: 'Finish',
-    demoProjectName: 'Tutorial Demo',
-    demoBadgeName: 'Demo Badge',
-    demoChatName: 'Demo Chat Draft',
+    end: 'End tutorial',
+    finish: 'Start editing',
+    chooseFile: 'Choose a file',
     steps: {
-      demo: {
-        title: 'Build A Demo Scene',
-        description: 'Start with a safe demo project so you can touch the editor without risking real work.',
-        actionLabel: 'Load Demo Project',
-        completionHint: 'A base screenshot, chat draft, and image layer will appear in the editor.',
-        task: 'Load the demo project, then look at the canvas and layer panels.'
+      screenshot: {
+        title: 'Add your screenshot',
+        body: "Let's make your first screenshot. Your canvas is {width} × {height} pixels. Drop a GTA World screenshot onto it, or choose a file."
+      },
+      frame: {
+        title: 'Frame the shot',
+        body: 'Drag the picture to position it, and scroll to zoom until it fills the canvas.'
+      },
+      character: {
+        title: 'Enter your character name',
+        body: 'The editor uses it to color your own phone lines white, like in game.'
+      },
+      paste: {
+        title: 'Paste your chat log',
+        body: 'Open your chat logs on the GTA World UCP, copy the lines you want and paste them here.'
       },
       parse: {
-        title: 'Parse A Chat Layer',
-        description: 'Chat starts as raw text. Parsing turns it into a styled, movable layer on the screenshot.',
-        actionLabel: 'Parse Demo Chat',
-        completionHint: 'The demo chat becomes a layer and automatic GTA World colors are applied.',
-        task: 'Use Parse or Ctrl+Enter to create the chat layer.'
+        title: 'Add the chat to your screenshot',
+        body: 'Press this button. Each line gets its in-game color.'
       },
       move: {
-        title: 'Move And Scale',
-        description:
-          'Turn on chat movement with the highlighted toolbar button, or double-click the chat directly on the canvas. Then drag it, scroll to scale it, or nudge it with the arrow keys.',
-        actionLabel: 'Enable Chat Move',
-        completionHint:
-          'The chat move button uses the message-lock icon. Double-clicking the chat is the fastest way to enable it from the canvas.',
-        task: 'Enable chat movement, then move the chat layer slightly so it sits where you want it.'
+        title: 'Position the chat',
+        body: 'Drag the chat to where you want it, and scroll to resize it.'
       },
       censor: {
-        title: 'Censor Sensitive Text',
-        description:
-          'Select text in the chat editor, then use the censor controls to hide it with a bar, blur, or invisible text.',
-        actionLabel: 'Censor Demo Phrase',
-        completionHint: 'A black bar is applied to one demo phrase, and it appears in the censor review list.',
-        task: 'Apply censoring to the highlighted demo phrase.'
+        title: 'Hide private text',
+        body: 'Select any text in your chat log, then choose {censor} in the toolbar.'
       },
-      polish: {
-        title: 'Add Polish',
-        description: 'Effects and image layers help make the screenshot feel finished instead of flat.',
-        actionLabel: 'Add Demo Polish',
-        completionHint: 'A vignette effect and demo overlay are enabled so you can inspect layer controls.',
-        task: 'Review the image layer list and the effect indicator.'
+      save: {
+        title: 'Save your screenshot',
+        body: 'Press this button to download it. The arrow next to it switches between PNG and JPEG.'
       },
       finish: {
-        title: 'Finish The Demo',
-        description:
-          'You now have a complete demo composition in the editor. Save it as a project or export a PNG when you are ready.',
-        actionLabel: 'Mark Demo Ready',
-        completionHint: 'The demo remains in the editor as an unsaved project you can keep experimenting with.',
-        task: 'Finish the walkthrough, then keep editing or save/export the demo.'
+        title: 'Your first screenshot is ready',
+        body: 'Next, try adding effects or more images, or save it as a project so you can come back to it. You can restart this tutorial from the help button.'
       }
     }
   },
@@ -580,111 +561,61 @@ const en = {
   },
   home: {
     hero: {
-      titleStart: 'Screenshot',
-      titleAccent: 'Magician',
-      lead: 'Transform your screenshots into perfect compositions with our powerful editing suite. Designed specifically for GTA World.',
-      tagline: 'Replace Photoshop. Save Time. Get Better Results.',
-      getStarted: 'Get Started',
-      leaveReview: 'Leave a Review',
-      seeReviews: 'See reviews and stats'
+      lead: 'Paste your chat log onto a GTA World screenshot and every line gets its in-game color. Free to use, right in your browser.',
+      openEditor: 'Open the editor',
+      chatLog: 'Your chat log',
+      result: 'Your screenshot'
     },
-    trust: {
-      averageReview: 'Average Review',
-      new: 'New',
-      communityReviews: 'Community Reviews',
-      beFirst: 'Be first',
-      imagesExported: 'Images Exported'
-    },
-    featured: {
-      title: 'What users are saying',
-      averageRating: '{rating}/5 average rating',
-      from: 'Featured review from {name}',
-      readMore: 'Read More Reviews'
+    figures: {
+      imagesExported: 'Images exported',
+      visitors: 'Visitors'
     },
     features: {
-      title: 'Why Switch?',
-      subtitle: "Everything you need, nothing you don't",
+      title: 'What you can do',
       items: {
-        saveHours: {
-          title: 'Save Hours',
-          description: 'What takes minutes in Photoshop takes 30 seconds here. No more complex layers or tools.'
+        chatColors: {
+          title: 'Automatic chat colors',
+          description: 'Speech, actions, phone calls, PMs and payments are recognized and colored for you.'
         },
-        chatStyling: {
-          title: 'Instant Chat Styling',
-          description: 'Automatic GTA World chat color detection and formatting. No more manual color picking.'
+        censor: {
+          title: 'Censor any text',
+          description: 'Select a phrase and hide it with a black bar, a blur or invisible text.'
         },
-        oneClick: {
-          title: 'One-Click Actions',
-          description:
-            'Censoring, positioning, and scaling with simple clicks and drags. No more masking or complex tools.'
+        layers: {
+          title: 'Images and chat in layers',
+          description: 'Add extra images and several chat blocks, then move, resize or lock each one.'
         },
-        quickExport: {
-          title: 'Quick Export',
-          description: 'Export perfect screenshots in seconds. No more saving multiple files or format conversions.'
+        export: {
+          title: 'Ready to post',
+          description: 'Save as PNG or JPEG, or upload to your ImgBB account and share the link.'
         }
       }
     },
     reviews: {
-      title: 'Community Reviews',
-      subtitle: 'Quick testimonials from people actually using Screenshot Magician for forum-ready screenshots.',
-      summary: '{rating}/5 from {n} review | {rating}/5 from {n} reviews',
-      beFirst: 'Be the first to leave a review',
+      title: 'Reviews',
+      leave: 'Leave a Review',
       loading: 'Loading reviews...',
-      starsAria: '{n} out of 5 stars',
       empty: 'No testimonials yet. Leave the first review and help new users feel confident trying the editor.',
-      unavailableTitle: 'Reviews unavailable',
-      unavailableText: 'The testimonial feed needs the backend running to load and accept reviews.',
-      recently: 'Recently'
+      unavailableTitle: 'Reviews unavailable'
     },
     reviewForm: {
       title: 'Leave a Quick Review',
       subtitle: 'A short note here goes into the approval queue before it appears on the home page.',
       username: 'Username',
-      rating: 'Rating',
       quoteLabel: 'What made Screenshot Magician useful for you?',
-      hint: 'Keep it short, specific, and useful. Approved reviews are shown on the home page.',
       submit: 'Submit Review',
       incomplete: 'Add your username and a short review so others know what helped.',
       submitted: 'Thanks for the review. It has been submitted for approval.',
       failed: 'We could not save your review right now.'
     },
-    stats: {
-      title: 'Live Community Tracker',
-      subtitle: 'Real usage pulled from the app backend and refreshed automatically.',
-      updated: 'Updated {time}',
-      offlineTitle: 'Tracker offline',
-      offlineText: 'The live tracker needs the backend running to populate these numbers.',
-      cards: {
-        uniqueUsers: { title: 'All-Time Unique Users', caption: 'Unique browser visitors seen by the app' },
-        imagesExported: { title: 'Images Exported', caption: 'Successful PNG exports recorded from the editor' },
-        activeNow: { title: 'Active Right Now', caption: 'Visitors active within the last two minutes' },
-        uniqueExporters: { title: 'Unique Exporters', caption: 'Visitors who have exported at least one image' },
-        totalVisits: { title: 'Total Visits', caption: 'Every tracked app session start' },
-        avgExports: { title: 'Avg Exports / User', caption: 'Images exported divided by unique users' }
-      }
-    },
-    comparison: {
-      title: 'Time Saved',
-      subtitle: 'Complete your edits in seconds, not minutes',
-      action: 'Action',
-      total: 'Total Time',
-      minutesRange: '{min}-{max} min',
-      seconds: '{n} sec',
-      rows: {
-        importPosition: 'Import & Position',
-        formatChat: 'Format Chat',
-        censor: 'Censor Content',
-        export: 'Export'
-      }
-    },
     support: {
-      kicker: 'Optional Support',
       title: 'Screenshot Magician stays free to use.',
       body: 'If the editor saves you time and you want to help with hosting or maintenance, Ko-fi is the only financial contribution link. It is completely optional and never expected.',
       button: 'Support on Ko-fi'
     }
   },
   footer: {
+    online: '{n} online',
     kofi: 'Optional support on Ko-fi',
     terms: 'Terms',
     privacy: 'Privacy',
@@ -817,7 +748,7 @@ const en = {
             'If you choose to submit a testimonial or review through the website, the information you enter for that feature may be stored on our backend and displayed publicly on the home page. This may include:',
           items: [
             'The username you provide',
-            'Your star rating and written review',
+            'Your written review',
             'A pseudonymous visitor identifier used to rate-limit repeat submissions'
           ],
           outro:

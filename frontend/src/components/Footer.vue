@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { contributionUrl } from '@/config/contributions';
+import { useLiveStatsSummary } from '@/composables/useLiveStats';
 import { useI18n } from 'vue-i18n';
 import { useAnalytics } from '@/composables/useAnalytics';
 
@@ -11,12 +12,45 @@ defineOptions({
 
 const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
-const version = 'v2.2.3-beta';
+const version = 'v2.3.0-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
+const { summary, hasSummaryError, lastSummaryRefreshAt } = useLiveStatsSummary();
+
+// Shown only while the count is current. The viewer is online too, even before the backend has counted them.
+const isLive = computed(() => !hasSummaryError.value && Date.parse(lastSummaryRefreshAt.value) > 0);
+const onlineCount = computed(() => Math.max(1, summary.value.activeUsers).toLocaleString(locale.value));
 
 const changelog = [
+    {
+        version: 'v2.3.0-beta',
+        date: 'DEC-04-2026',
+        changes: [
+            {
+                type: 'new',
+                items: [
+                    'New tutorial that walks you through making your first screenshot with your own picture and chat log',
+                    'Chat logs copied from the GTA World UCP now work as they are, with timestamps on their own lines',
+                    'The footer shows how many people are online'
+                ]
+            },
+            {
+                type: 'improved',
+                items: [
+                    'Redesigned the home page, with live previews of what the editor does',
+                    'Reviews are now just a name and a few words, without star ratings',
+                    'The tutorial only opens by itself on your first visit; the help button brings it back'
+                ]
+            },
+            {
+                type: 'fixed',
+                items: [
+                    'Censoring and custom colors now stay on their message when you add or remove chat lines'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.2.3-beta',
         date: 'DEC-04-2026',
@@ -898,8 +932,8 @@ watch(showChangelogDialog, (isOpen) => {
 
 <template>
     <v-footer app class="footer-container px-4 py-2" color="#131213">
-        <div class="d-flex justify-space-between align-center w-100">
-            <div class="d-flex align-center gap-2">
+        <div class="footer-layout">
+            <div class="d-flex align-center gap-2 footer-links">
                 <v-btn icon="mdi-github" density="comfortable" variant="text" href="https://github.com/SomniForge" aria-label="GitHub"></v-btn>
                 <v-btn icon="mdi-twitter" density="comfortable" variant="text" href="https://x.com/SomniForge" aria-label="X (Twitter)"></v-btn>
                 <v-tooltip v-if="contributionUrl" :text="t('footer.kofi')" location="top">
@@ -924,14 +958,21 @@ watch(showChangelogDialog, (isOpen) => {
                     <router-link style="text-decoration: none; color: inherit;" to="/privacy">{{ t('footer.privacy') }}</router-link>
                 </div>
             </div>
-            <div class="d-flex align-center">
+            <div class="online-now">
+                <template v-if="isLive">
+                    <span class="online-dot"></span>
+                    <span class="online-text">{{ t('footer.online', { n: onlineCount }) }}</span>
+                    <span class="online-count">{{ onlineCount }}</span>
+                </template>
+            </div>
+            <div class="d-flex align-center justify-end">
                 <v-btn
                     variant="text"
                     density="comfortable"
                     class="text-caption changelog-button"
                     @click="openChangelog"
                 >
-                    {{ version }} - {{ t('footer.changelog') }}
+                    {{ version }}<span class="changelog-label">&nbsp;- {{ t('footer.changelog') }}</span>
                     <v-chip
                         v-if="hasUnreadChangelog"
                         size="x-small"
@@ -942,8 +983,8 @@ watch(showChangelogDialog, (isOpen) => {
                         {{ t('footer.new') }}
                     </v-chip>
                 </v-btn>
-                <v-divider vertical class="mx-2"></v-divider>
-                <div class="text-caption">
+                <v-divider vertical class="mx-2 footer-copyright"></v-divider>
+                <div class="text-caption footer-copyright">
                     {{ new Date().getFullYear() }} — <strong>SomniForge</strong>
                 </div>
             </div>
@@ -1010,6 +1051,74 @@ watch(showChangelogDialog, (isOpen) => {
 <style scoped>
 .footer-container {
     height: 48px !important;
+}
+
+.footer-layout {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.online-now {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #66bb6a;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.online-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 4px rgba(102, 187, 106, 0.25);
+    }
+
+    50% {
+        opacity: 0.45;
+        box-shadow: 0 0 0 0 rgba(102, 187, 106, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .online-dot {
+        animation: none;
+    }
+}
+
+.online-count {
+    display: none;
+}
+
+@media (max-width: 800px) {
+    .footer-copyright {
+        display: none;
+    }
+}
+
+/* Phones only have room for the legal links, the live count and the version. */
+@media (max-width: 600px) {
+    .footer-links > .v-btn,
+    .footer-links > .v-divider,
+    .changelog-label,
+    .online-text {
+        display: none;
+    }
+
+    .online-count {
+        display: inline;
+    }
 }
 
 /* Add hover effect for the changelog button */

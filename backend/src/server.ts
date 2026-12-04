@@ -194,7 +194,6 @@ app.post('/api/testimonials', (req: Request, res: Response) => {
   const {
     name,
     quote,
-    rating,
     visitorId
   } = req.body ?? {};
 
@@ -208,12 +207,10 @@ app.post('/api/testimonials', (req: Request, res: Response) => {
     const created = statsStore.addTestimonial({
       name,
       quote,
-      rating: Number(rating),
       visitorId
     });
     logInfo('testimonial created', {
       name: created.name,
-      rating: created.rating,
       status: created.status,
       testimonialId: created.id,
       visitorId
@@ -225,7 +222,6 @@ app.post('/api/testimonials', (req: Request, res: Response) => {
   } catch (error) {
     logWarn('testimonial rejected', {
       name,
-      rating: Number(rating),
       visitorId,
       reason: error instanceof Error ? error.message : 'unknown'
     });
