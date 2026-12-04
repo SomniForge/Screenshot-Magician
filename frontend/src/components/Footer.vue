@@ -11,12 +11,24 @@ defineOptions({
 
 const { t, locale } = useI18n();
 const showChangelogDialog = ref(false);
-const version = 'v2.2.2-beta';
+const version = 'v2.2.3-beta';
 const LAST_SEEN_CHANGELOG_VERSION_KEY = 'magicianLastSeenChangelogVersion';
 const lastSeenVersion = ref('');
 const { trackEvent } = useAnalytics();
 
 const changelog = [
+    {
+        version: 'v2.2.3-beta',
+        date: 'DEC-04-2026',
+        changes: [
+            {
+                type: 'improved',
+                items: [
+                    'Updated the libraries behind the site to their latest security fixes'
+                ]
+            }
+        ]
+    },
     {
         version: 'v2.2.2-beta',
         date: 'DEC-02-2026',
